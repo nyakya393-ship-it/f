@@ -1,0 +1,153 @@
+import {inspectZip,readEntry} from './zip-reader.js';
+import {parseRecord} from './json-parser.js';
+import {hashJSON} from './duplicate-check.js';
+import {all,allHashes,getStagingInfo,put,clearStaging,commitStaging,remove} from '../database/database.js';
+import {toast} from '../ui/toast.js';
+
+let running=false,cancelRequested=false,lastItems=[],lastErrors=[];
+let progress={active:false,percent:0,stage:'待機中',done:0,total:0,saved:0,duplicates:0,errors:0,errorItems:[],zipResults:[],file:''};
+const emit=()=>window.dispatchEvent(new CustomEvent('import-progress',{detail:{...progress}}));
+const zipResult=(name)=>({name,battles:0,salmon:0,other:0,duplicates:0,errors:0});
+
+export function getProgress(){return {...progress};}
+export function cancelImport(){cancelRequested=true;}
+export async function retryFailedFiles(){
+ if(!lastErrors.length||!lastItems.length)return toast('再試行できるエラーはありません');
+ return runImport(lastItems,{retryPaths:[...lastErrors]});
+}
+export async function previewFiles(files){
+ const sorted=[...files].sort((a,b)=>{
+  const x=a.lastModified||0,y=b.lastModified||0;
+  if(x&&y&&x!==y)return x-y;
+  if(!x&&!y)return a.name.localeCompare(b.name,'ja');
+  if(!x)return 1;if(!y)return -1;
+  return a.name.localeCompare(b.name,'ja');
+ });
+ const out=[];
+ for(const file of sorted){const z=await inspectZip(file);out.push({file,name:file.name,count:z.jsonCount});await z.reader.close();}
+ return out;
+}
+export async function findInterruptedImports(){
+ const records=await all('imports'),savedProgress=await all('importProgress');
+ const progressMap=new Map(savedProgress.map(x=>[x.id,x])),now=Date.now(),valid=[];
+ for(const record of records){
+  if(record.status!=='in-progress')continue;
+  const saved=progressMap.get(record.id);
+  if(now-((saved?.updatedAt)||record.updatedAt||record.createdAt||0)>30*86400000){
+   const expiredBytes=(record.files||[]).reduce((sum,file)=>sum+(Number(file.size)||Number(file.blob?.size)||0),0)+(Number((await getStagingInfo(record.id)).bytes)||0);
+   const expired={
+    id:record.id,status:'expired',createdAt:record.createdAt||null,
+    expiredAt:new Date(now).toISOString(),zipNames:(record.files||[]).map(file=>file.name),
+    expiredBytes,deletedTemporaryData:true
+   };
+   await clearStaging(record.id);
+   await put('imports',expired);
+   await remove('importProgress',record.id);
+   window.dispatchEvent(new CustomEvent('import-temp-expired',{detail:expired}));
+   continue;
+  }
+  record.savedProgress=saved?.progress||record.progress;valid.push(record);
+ }
+ return valid;
+}
+
+export async function runImport(items,options={}){
+ if(running)throw new Error('インポート中です');
+ running=true;cancelRequested=false;
+ const batchId=options.batchId||crypto.randomUUID();
+ let processed=new Set(),processedHashes=new Map(),seenStagedHashes=new Set(),zipStats=new Map(),progressWrites=0;
+ const retryPaths=options.retryPaths||null;
+ const persist=async()=>put('importProgress',{id:batchId,progress:{...progress,processed:[...processed],processedHashes:Object.fromEntries(processedHashes),zipResults:[...zipStats.values()]},updatedAt:Date.now()});
+ const updateCounters=()=>{
+  progress.zipResults=[...zipStats.values()];
+  progress.percent=progress.total?Math.min(100,Math.round(progress.done/progress.total*100)):100;
+  emit();
+ };
+ const markProcessed=async(key,hash=null)=>{
+  processed.add(key);if(hash)processedHashes.set(key,hash);progress.done++;updateCounters();
+  if(++progressWrites>=25){progressWrites=0;await persist();}
+ };
+ try{
+  const stageInfo=await getStagingInfo(batchId);
+  const stagedHashes=stageInfo.hashes,preexistingStagedHashes=new Set(stageInfo.hashes),known=await allHashes('records');
+  for(const hash of stagedHashes)known.add(hash);
+  const zipBytes=items.reduce((sum,item)=>sum+(item.file?.size||0),0);
+  let tempBytes=zipBytes+stageInfo.bytes;
+  if(tempBytes>4*1024**3)throw new Error('一時保存容量の上限4GBに達しました');
+
+  const previous=retryPaths?null:options.savedProgress;
+  processed=new Set(previous?.processed||[]);processedHashes=new Map(Object.entries(previous?.processedHashes||{}));seenStagedHashes=new Set(processedHashes.values());
+  const savedByZip=new Map(Object.entries(stageInfo.byZip||{}));
+  for(const item of items){
+   const saved=savedByZip.get(item.name)||{};
+   const old=(previous?.zipResults||[]).find(x=>x.name===item.name)||{};
+   zipStats.set(item.name,{...zipResult(item.name),battles:Number(saved.battle)||0,salmon:Number(saved.salmon)||0,other:Number(saved.other)||0,duplicates:Number(old.duplicates)||0,errors:Number(old.errors)||0});
+  }
+  progress={
+   active:true,percent:0,stage:retryPaths?'エラーファイルを再試行中':'準備中',
+   done:retryPaths?0:Number(previous?.done)||0,
+   total:retryPaths?retryPaths.length:items.reduce((sum,item)=>sum+(item.count||0),0),
+   saved:retryPaths?0:stageInfo.count,
+   duplicates:retryPaths?0:Number(previous?.duplicates)||0,
+   errors:retryPaths?0:Number(previous?.errors)||0,
+   errorItems:retryPaths?[]:[...(previous?.errorItems||[])],zipResults:[...zipStats.values()],file:''
+  };
+  progress.percent=progress.total?Math.min(100,Math.round(progress.done/progress.total*100)):0;lastItems=items;emit();
+  await put('imports',{id:batchId,status:'in-progress',createdAt:options.createdAt||Date.now(),updatedAt:Date.now(),files:items.map(item=>({name:item.name,size:item.file.size,lastModified:item.file.lastModified||0,count:item.count,blob:item.file})),progress:{...progress}});
+  await persist();
+
+  for(let itemIndex=0;itemIndex<items.length;itemIndex++){
+   const item=items[itemIndex],stats=zipStats.get(item.name)||zipResult(item.name);
+   if(cancelRequested)throw new DOMException('キャンセルされました','AbortError');
+   progress.file=item.name;progress.stage='ZIPを展開中';emit();
+   const {reader}=await inspectZip(item.file);
+   try{
+    const entries=await reader.getEntries();
+    for(const entry of entries){
+     if(entry.directory||!entry.filename.toLowerCase().endsWith('.json'))continue;
+     if(retryPaths&&!retryPaths.some(x=>x.zip===item.name&&x.path===entry.filename))continue;
+     const processedKey=JSON.stringify([itemIndex,item.name,entry.filename]);
+     if(processed.has(processedKey)){const priorHash=processedHashes.get(processedKey);if(priorHash)seenStagedHashes.add(priorHash);continue;}
+     if(cancelRequested)throw new DOMException('キャンセルされました','AbortError');
+     progress.stage='JSONを読み込み中';emit();
+     let raw,hash;
+     try{raw=await readEntry(entry);hash=await hashJSON(raw);}
+     catch(error){progress.errors++;stats.errors++;progress.errorItems.push({zip:item.name,path:entry.filename,reason:error.message||'JSONを読み込めません'});await markProcessed(processedKey);continue;}
+     if(preexistingStagedHashes.has(hash)&&!seenStagedHashes.has(hash)){
+      // A staged record from before the last checkpoint is already represented.
+      seenStagedHashes.add(hash);
+     }else if(known.has(hash)){
+      progress.duplicates++;stats.duplicates++;
+     }else if(stagedHashes.has(hash)){
+      progress.duplicates++;stats.duplicates++;
+     }else{
+      tempBytes+=new Blob([raw]).size;
+      if(tempBytes>4*1024**3)throw new Error('一時保存容量の上限4GBに達しました');
+      let parsed;
+      try{parsed=parseRecord(raw,entry.filename);}
+      catch(error){progress.errors++;stats.errors++;progress.errorItems.push({zip:item.name,path:entry.filename,reason:error.message||'JSON解析に失敗'});await markProcessed(processedKey,hash);continue;}
+      const record={id:hash,hash,type:parsed.type,summary:parsed.summary,searchText:parsed.searchText,raw,sourcePath:entry.filename,sourceZip:item.name,playedAt:parsed.summary.playedAt||null,importedAt:new Date().toISOString(),batchId};
+      try{await put('staging',record);}
+      catch(storageError){storageError.storageFailure=true;throw storageError;}
+      known.add(hash);stagedHashes.add(hash);seenStagedHashes.add(hash);progress.saved++;
+      if(parsed.type==='battle')stats.battles++;else if(parsed.type==='salmon')stats.salmon++;else stats.other++;
+     }
+     await markProcessed(processedKey,hash);
+    }
+   }finally{await reader.close();}
+  }
+  progress.stage='正式データへ保存中';emit();
+  const history={id:batchId,status:'completed',completedAt:new Date().toISOString(),zipNames:items.map(item=>item.name),saved:progress.saved,duplicates:progress.duplicates,errors:progress.errors,errorItems:progress.errorItems,zipResults:[...zipStats.values()]};
+  const moved=await commitStaging(batchId,false,history);
+  progress.saved=moved;progress.percent=100;progress.stage='完了';progress.active=false;
+  lastErrors=[...progress.errorItems];
+  emit();toast(`インポート完了：${moved}件追加、${progress.duplicates}件重複、${progress.errors}件エラー`);
+  window.dispatchEvent(new Event('records-updated'));
+  return {...progress};
+ }catch(error){
+  try{await clearStaging(batchId);await remove('imports',batchId);await remove('importProgress',batchId);}catch{}
+  progress.active=false;progress.stage=error.name==='AbortError'?'キャンセル':'中止';emit();
+  if(error.name!=='AbortError')toast(`インポートを中止しました：${error.message}`);else toast('インポートをキャンセルしました');
+  throw error;
+ }finally{running=false;}
+}
