@@ -1,0 +1,68 @@
+const CACHE='horagai-bay-viewer-v4';
+const CORE=[
+  './',
+  './index.html',
+  './manifest.json',
+  './VERSION.txt',
+  './assets/icons/icon.svg',
+  './styles/base.css',
+  './styles/layout.css',
+  './styles/components.css',
+  './styles/screens.css',
+  './vendor/zip.min.js',
+  './vendor/chart.umd.min.js',
+  './src/analysis/battle-analysis.js',
+  './src/analysis/charts.js',
+  './src/analysis/ranking.js',
+  './src/analysis/salmon-analysis.js',
+  './src/analysis/statistics.js',
+  './src/battle/battle-detail.js',
+  './src/battle/battle-filter.js',
+  './src/battle/battle-list.js',
+  './src/core/app.js',
+  './src/core/router.js',
+  './src/core/settings.js',
+  './src/core/state.js',
+  './src/database/backup.js',
+  './src/database/database.js',
+  './src/database/restore.js',
+  './src/database/schema.js',
+  './src/database/storage.js',
+  './src/database/trash.js',
+  './src/images/image-cache.js',
+  './src/images/image-loader.js',
+  './src/import/duplicate-check.js',
+  './src/import/import-manager.js',
+  './src/import/import-resume.js',
+  './src/import/json-parser.js',
+  './src/import/zip-reader.js',
+  './src/salmon/salmon-detail.js',
+  './src/salmon/salmon-list.js',
+  './src/salmon/salmon-player.js',
+  './src/salmon/salmon-wave.js',
+  './src/settings/app-info.js',
+  './src/settings/data-management.js',
+  './src/settings/settings-screen.js',
+  './src/settings/trash-screen.js',
+  './src/ui/header.js',
+  './src/ui/loading.js',
+  './src/ui/modal.js',
+  './src/ui/navigation.js',
+  './src/ui/player-panel.js',
+  './src/ui/toast.js'
+];
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',event=>{
+  if(event.request.method!=='GET'||new URL(event.request.url).origin!==location.origin)return;
+  event.respondWith(caches.match(event.request).then(cached=>{
+    if(cached)return cached;
+    return fetch(event.request).then(response=>{
+      if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));}
+      return response;
+    }).catch(()=>{
+      if(event.request.mode==='navigate')return caches.match('./index.html');
+      return new Response('',{status:503,statusText:'Offline'});
+    });
+  }));
+});
