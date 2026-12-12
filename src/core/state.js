@@ -1,0 +1,3 @@
+const savedTab=localStorage.getItem('hbv-tab');
+export const state={tab:['battle','salmon','analysis'].includes(savedTab)?savedTab:'battle',screen:'list',recordId:null,records:{battle:[],salmon:[]},filters:{battle:{query:'',mode:[],rule:[],stage:[],weapon:[],result:[],sort:'new'},salmon:{query:'',kind:[],stage:[],result:[],sort:'new'}},analysisType:'battle',analysisRange:'all',analysisDetail:'すべて',analysisFrom:'',analysisTo:'',analysisOrder:'desc',playerCache:new Map(),settings:{theme:localStorage.getItem('hbv-theme')||'light',animations:localStorage.getItem('hbv-animations')!=='false'}};
+export function setTab(tab){state.tab=tab;state.screen='list';state.recordId=null;localStorage.setItem('hbv-tab',tab);}
