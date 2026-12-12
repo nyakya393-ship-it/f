@@ -1,0 +1,1 @@
+export const APP_INFO=Object.freeze({name:'Horagai Bay Viewer',version:'1.0.2-dev.20261212',description:'ホラガイベイのZIPデータを取り込み、バトル・サーモンランの記録を閲覧・分析するアプリ。',updates:['ZIPデータの読み込み','バトル・サーモンラン一覧と詳細','プレイヤー詳細表示の改善','プレイヤー画像の読み込み制御・再試行','分析グラフ','バックアップ・復元','PWA対応']});
