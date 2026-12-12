@@ -1,0 +1,1 @@
+export function topRanking(items,{key,label=(x)=>x.name,limit=10,order='desc'}={}){return items.map(item=>({label:label(item),value:Number(item[key]),item})).filter(x=>Number.isFinite(x.value)).sort((a,b)=>order==='asc'?a.value-b.value:b.value-a.value).slice(0,limit);}
