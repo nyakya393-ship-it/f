@@ -1,0 +1,1 @@
+export function setBusy(button,busy,label='処理中…'){if(!button)return;button.disabled=busy;if(busy){button.dataset.original=button.innerHTML;button.textContent=label;}else if(button.dataset.original){button.innerHTML=button.dataset.original;delete button.dataset.original;}}

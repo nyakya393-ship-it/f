@@ -1,0 +1,1 @@
+export function bindHeader({onImport,onTheme,onSettings}){document.getElementById('import-open')?.addEventListener('click',onImport);document.getElementById('theme-toggle')?.addEventListener('click',onTheme);document.getElementById('settings-open')?.addEventListener('click',onSettings);}
