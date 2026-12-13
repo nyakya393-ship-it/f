@@ -4,7 +4,7 @@ import {hashJSON} from '../import/duplicate-check.js';
 import {parseRecord} from '../import/json-parser.js';
 
 export async function restoreBackup(file,replace=false){
- ensureZipSupport();
+ await ensureZipSupport();
  const batchId=`restore-${crypto.randomUUID()}`;
  const known=replace?new Set():await allHashes('records');
  const seen=new Set();
