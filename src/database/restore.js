@@ -51,7 +51,7 @@ export async function restoreBackup(file,replace=false){
   }
   if(seen.size!==manifest.count||seen.size!==manifestByHash.size)throw new Error('バックアップの記録件数が一致しません');
   if(!added&&!replace){await clearStaging(batchId);return {added:0,duplicates};}
-  await commitStaging(batchId,replace);
+  await commitStaging(batchId,replace,null,added);
   return {added,duplicates};
  }catch(e){
   await clearStaging(batchId);
