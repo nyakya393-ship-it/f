@@ -1,6 +1,7 @@
+import {loadVendorScript} from '../core/vendor-loader.js';
 let configured=false;
-export function ensureZipSupport(){
- if(!globalThis.zip?.configure)throw new Error('ZIPライブラリを読み込めません');
+export async function ensureZipSupport(){
+ await loadVendorScript('./vendor/zip.min.js',()=>Boolean(globalThis.zip?.configure));
  if(configured)return;
  try{
   if(typeof DecompressionStream!=='function'||typeof CompressionStream!=='function')throw new Error('圧縮ストリーム非対応');
@@ -13,7 +14,7 @@ export function ensureZipSupport(){
  configured=true;
 }
 export async function inspectZip(file){
- ensureZipSupport();
+ await ensureZipSupport();
  const reader=new zip.ZipReader(new zip.BlobReader(file));
  try{
   const entries=await reader.getEntries();
