@@ -123,7 +123,8 @@ export async function runImport(items,options={}){
      try{raw=await readEntry(entry);}
      catch(error){progress.errors++;stats.errors++;progress.errorItems.push({zip:item.name,zipIndex,path:entry.filename,reason:error.message||'JSONを読み込めません',retryable:true});continue;}
      if(tempBytes+raw.length*2>tempLimit)throw tempLimitError();
-     try{hash=await hashJSON(raw);}
+     let parsedData;
+     try{const checked=await hashJSON(raw);hash=checked.hash;parsedData=checked.data;}
      catch(error){progress.errors++;stats.errors++;const malformed=error instanceof SyntaxError;progress.errorItems.push({zip:item.name,zipIndex,path:entry.filename,reason:malformed?'JSONの構文が正しくありません':error.message||'JSONの確認に失敗しました',retryable:!malformed});if(malformed)await markProcessed(JSON.stringify([zipIndex,item.name,entry.filename]));continue;}
      if(preexistingStagedHashes.has(hash)&&!seenStagedHashes.has(hash)){
       // A staged record from before the last checkpoint is already represented.
@@ -136,7 +137,7 @@ export async function runImport(items,options={}){
       tempBytes+=raw.length*2;
       if(tempBytes>tempLimit)throw tempLimitError();
       let parsed;
-      try{parsed=parseRecord(raw,entry.filename);}
+      try{parsed=parseRecord(parsedData,entry.filename);}
       catch(error){progress.errors++;stats.errors++;progress.errorItems.push({zip:item.name,zipIndex,path:entry.filename,reason:error.message||'JSON解析に失敗',retryable:false});await markProcessed(processedKey,hash);continue;}
       const record={id:hash,hash,type:parsed.type,summary:parsed.summary,searchText:parsed.searchText,raw,sourcePath:entry.filename,sourceZip:item.name,sourceZipKey:`${zipIndex}:${item.name}`,playedAt:parsed.summary.playedAt||null,importedAt:new Date().toISOString(),batchId};
       try{await put('staging',record);}
