@@ -96,7 +96,7 @@ export async function runImport(items,options={}){
    errorItems:retryPaths?[]:[...(previous?.errorItems||[])].filter(item=>!item.retryable),zipResults:[...zipStats.values()],file:''
   };
   progress.percent=progress.total?Math.min(100,Math.round(progress.done/progress.total*100)):0;lastItems=items;emit();
-  await put('imports',{id:batchId,status:'in-progress',createdAt:options.createdAt||Date.now(),updatedAt:Date.now(),files:items.map(item=>({name:item.name,size:item.file.size,lastModified:item.file.lastModified||0,count:item.count,blob:item.file})),progress:{...progress}});
+  await put('imports',{id:batchId,status:'in-progress',createdAt:options.createdAt||Date.now(),updatedAt:Date.now(),files:items.map((item,index)=>({name:item.name,index:Number.isInteger(item.index)?item.index:index,size:item.file.size,lastModified:item.file.lastModified||0,count:item.count,blob:item.file})),progress:{...progress}});
   await persist();
 
   for(let itemIndex=0;itemIndex<items.length;itemIndex++){
