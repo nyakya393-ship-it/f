@@ -1,3 +1,62 @@
 import {ensureZipSupport} from '../import/zip-reader.js';
-import {put,allHashes,commitStaging,clearStaging} from './database.js';import {hashJSON} from '../import/duplicate-check.js';import {parseRecord} from '../import/json-parser.js';
-export async function restoreBackup(file,replace=false){ensureZipSupport();const batchId=`restore-${crypto.randomUUID()}`,known=replace?new Set():await allHashes('records'),seen=new Set();let added=0,duplicates=0;const reader=new zip.ZipReader(new zip.BlobReader(file));try{const entries=await reader.getEntries();let manifestFound=false;for(const e of entries){if(e.directory||!e.filename.toLowerCase().endsWith('.json'))continue;const raw=await e.getData(new zip.TextWriter());if(e.filename==='manifest.json'){const manifest=JSON.parse(raw);if(manifest.app!=='Horagai Bay Viewer')throw new Error('バックアップ形式が正しくありません');manifestFound=true;continue;}const parsed=parseRecord(raw,e.filename),hash=await hashJSON(raw);if(seen.has(hash)||known.has(hash)){duplicates++;continue;}seen.add(hash);known.add(hash);await put('staging',{id:`${batchId}:${hash}`,hash,batchId,type:parsed.type,summary:parsed.summary,searchText:parsed.searchText,raw,sourcePath:e.filename,sourceZip:file.name,playedAt:parsed.summary.playedAt||null,importedAt:new Date().toISOString()});added++;}if(!manifestFound)throw new Error('manifest.jsonがありません');if(!added&&!replace) {await clearStaging(batchId);return {added:0,duplicates};}await commitStaging(batchId,replace);return {added,duplicates};}catch(e){await clearStaging(batchId);throw e;}finally{await reader.close();}}
+import {put,allHashes,commitStaging,clearStaging} from './database.js';
+import {hashJSON} from '../import/duplicate-check.js';
+import {parseRecord} from '../import/json-parser.js';
+
+export async function restoreBackup(file,replace=false){
+ ensureZipSupport();
+ const batchId=`restore-${crypto.randomUUID()}`;
+ const known=replace?new Set():await allHashes('records');
+ const seen=new Set();
+ let added=0,duplicates=0;
+ const reader=new zip.ZipReader(new zip.BlobReader(file));
+ try{
+  const entries=await reader.getEntries();
+  const manifestEntry=entries.find(e=>!e.directory&&e.filename==='manifest.json');
+  if(!manifestEntry)throw new Error('manifest.jsonがありません');
+  const manifestRaw=await manifestEntry.getData(new zip.TextWriter());
+  let manifest;
+  try{manifest=JSON.parse(manifestRaw);}catch{throw new Error('manifest.jsonを読み取れません');}
+  if(manifest?.app!=='Horagai Bay Viewer'||manifest?.version!==1)throw new Error('バックアップ形式またはバージョンが正しくありません');
+  if(!Number.isSafeInteger(manifest.count)||manifest.count<0||!Array.isArray(manifest.records)||manifest.records.length!==manifest.count)throw new Error('バックアップの件数情報が正しくありません');
+
+  const recordEntries=entries.filter(e=>!e.directory&&e.filename.toLowerCase().endsWith('.json')&&e!==manifestEntry);
+  if(recordEntries.length!==manifest.count)throw new Error(`バックアップの件数が一致しません（記録情報 ${manifest.count}件 / JSON ${recordEntries.length}件）`);
+  const manifestByHash=new Map();
+  for(const item of manifest.records){
+   if(!item||typeof item.hash!=='string'||!item.hash||manifestByHash.has(item.hash))throw new Error('バックアップの記録一覧に不正または重複したハッシュがあります');
+   manifestByHash.set(item.hash,item);
+  }
+
+  for(const entry of recordEntries){
+   const raw=await entry.getData(new zip.TextWriter());
+   const hash=await hashJSON(raw);
+   const metadata=manifestByHash.get(hash);
+   if(!metadata)throw new Error(`バックアップの検証に失敗しました：${entry.filename}`);
+   if(seen.has(hash))throw new Error(`バックアップ内に重複した記録があります：${entry.filename}`);
+   const parsed=parseRecord(raw,entry.filename);
+   if(metadata.type!==parsed.type)throw new Error(`記録種類が一致しません：${entry.filename}`);
+   seen.add(hash);
+   if(known.has(hash)){duplicates++;continue;}
+   await put('staging',{
+    id:`${batchId}:${hash}`,hash,batchId,type:parsed.type,summary:parsed.summary,
+    searchText:parsed.searchText,raw,
+    sourcePath:metadata.sourcePath||entry.filename,
+    sourceZip:metadata.sourceZip||file.name||'バックアップ',
+    playedAt:metadata.playedAt??parsed.summary.playedAt??null,
+    importedAt:new Date().toISOString()
+   });
+   known.add(hash);
+   added++;
+  }
+  if(seen.size!==manifest.count||seen.size!==manifestByHash.size)throw new Error('バックアップの記録件数が一致しません');
+  if(!added&&!replace){await clearStaging(batchId);return {added:0,duplicates};}
+  await commitStaging(batchId,replace);
+  return {added,duplicates};
+ }catch(e){
+  await clearStaging(batchId);
+  throw e;
+ }finally{
+  await reader.close();
+ }
+}
