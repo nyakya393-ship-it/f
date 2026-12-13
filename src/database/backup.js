@@ -4,7 +4,7 @@ import {hashJSON} from '../import/duplicate-check.js';
 import {parseRecord} from '../import/json-parser.js';
 
 export async function createBackup(){
- ensureZipSupport();
+ await ensureZipSupport();
  const refs=await loadRecords();
  const ids=new Set();
  const hashes=new Set();
