@@ -76,7 +76,9 @@ export async function runImport(items,options={}){
   if(tempBytes>tempLimit)throw new Error('ZIP・展開済みJSON・進捗情報の合計が一時保存容量の上限4GBに達しました');
 
   const previous=retryPaths?null:options.savedProgress;
-  processed=new Set(previous?.processed||[]);processedHashes=new Map(Object.entries(previous?.processedHashes||{}));seenStagedHashes=new Set(processedHashes.values());
+  const retryableErrors=(previous?.errorItems||[]).filter(item=>item.retryable===true);
+  processed=new Set(previous?.processed||[]);for(const item of retryableErrors){const itemIndex=items.findIndex(zip=>zip.name===item.zip);if(itemIndex>=0)processed.delete(JSON.stringify([itemIndex,item.zip,item.path]));}
+  processedHashes=new Map(Object.entries(previous?.processedHashes||{}));seenStagedHashes=new Set(processedHashes.values());
   const savedByZip=new Map(Object.entries(stageInfo.byZip||{}));
   for(const item of items){
    const saved=savedByZip.get(item.name)||{};
@@ -89,8 +91,8 @@ export async function runImport(items,options={}){
    total:retryPaths?retryPaths.length:items.reduce((sum,item)=>sum+(item.count||0),0),
    saved:retryPaths?0:stageInfo.count,
    duplicates:retryPaths?0:Number(previous?.duplicates)||0,
-   errors:retryPaths?0:Number(previous?.errors)||0,
-   errorItems:retryPaths?[]:[...(previous?.errorItems||[])],zipResults:[...zipStats.values()],file:''
+   errors:retryPaths?0:Math.max(0,(Number(previous?.errors)||0)-retryableErrors.length),
+   errorItems:retryPaths?[]:[...(previous?.errorItems||[])].filter(item=>!item.retryable),zipResults:[...zipStats.values()],file:''
   };
   progress.percent=progress.total?Math.min(100,Math.round(progress.done/progress.total*100)):0;lastItems=items;emit();
   await put('imports',{id:batchId,status:'in-progress',createdAt:options.createdAt||Date.now(),updatedAt:Date.now(),files:items.map(item=>({name:item.name,size:item.file.size,lastModified:item.file.lastModified||0,count:item.count,blob:item.file})),progress:{...progress}});
@@ -114,7 +116,7 @@ export async function runImport(items,options={}){
      progress.stage='JSONを読み込み中';emit();
      let raw,hash;
      try{raw=await readEntry(entry);if(tempBytes+raw.length*2>tempLimit)throw new Error('ZIP・展開済みJSON・進捗情報の合計が一時保存容量の上限4GBに達しました');hash=await hashJSON(raw);}
-     catch(error){if(error.message?.includes('一時保存容量'))throw error;progress.errors++;stats.errors++;progress.errorItems.push({zip:item.name,path:entry.filename,reason:error.message||'JSONを読み込めません'});await markProcessed(processedKey);continue;}
+     catch(error){if(error.message?.includes('一時保存容量'))throw error;progress.errors++;stats.errors++;progress.errorItems.push({zip:item.name,path:entry.filename,reason:error.message||'JSONを読み込めません',retryable:true});continue;}
      if(preexistingStagedHashes.has(hash)&&!seenStagedHashes.has(hash)){
       // A staged record from before the last checkpoint is already represented.
       seenStagedHashes.add(hash);
