@@ -30,7 +30,7 @@ export async function restoreBackup(file,replace=false){
 
   for(const entry of recordEntries){
    const raw=await entry.getData(new zip.TextWriter());
-   const hash=await hashJSON(raw);
+   const {hash}=await hashJSON(raw);
    const metadata=manifestByHash.get(hash);
    if(!metadata)throw new Error(`バックアップの検証に失敗しました：${entry.filename}`);
    if(seen.has(hash))throw new Error(`バックアップ内に重複した記録があります：${entry.filename}`);
