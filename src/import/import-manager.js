@@ -65,8 +65,10 @@ export async function runImport(items,options={}){
   emit();
  };
  const markProcessed=async(key,hash=null)=>{
-  processed.add(key);if(hash)processedHashes.set(key,hash);progress.done++;updateCounters();
-  if(++progressWrites>=25){progressWrites=0;await persist();}
+  processed.add(key);if(hash)processedHashes.set(key,hash);progress.done++;
+  progressWrites++;
+  if(progressWrites>=25){progressWrites=0;updateCounters();await persist();}
+  else if(progressWrites%5===0)updateCounters();
  };
  try{
   const stageInfo=await getStagingInfo(batchId);
@@ -116,7 +118,7 @@ export async function runImport(items,options={}){
      if(cancelRequested)throw new DOMException('キャンセルされました','AbortError');
      const declaredSize=Number(entry.uncompressedSize);
      if(Number.isFinite(declaredSize)&&declaredSize>=0&&tempBytes+declaredSize*2>tempLimit)throw tempLimitError();
-     progress.stage='JSONを読み込み中';emit();
+     progress.stage='JSONを読み込み中';
      let raw,hash;
      try{raw=await readEntry(entry);}
      catch(error){progress.errors++;stats.errors++;progress.errorItems.push({zip:item.name,zipIndex,path:entry.filename,reason:error.message||'JSONを読み込めません',retryable:true});continue;}
