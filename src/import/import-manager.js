@@ -8,12 +8,15 @@ let running=false,cancelRequested=false,lastItems=[],lastErrors=[];
 let progress={active:false,percent:0,stage:'待機中',done:0,total:0,saved:0,duplicates:0,errors:0,errorItems:[],zipResults:[],file:''};
 const emit=()=>window.dispatchEvent(new CustomEvent('import-progress',{detail:{...progress}}));
 const zipResult=(name,index)=>({name,index,battles:0,salmon:0,other:0,duplicates:0,errors:0});
+const TEMP_LIMIT_MESSAGE='ZIP・展開済みJSON・進捗情報の合計が一時保存容量の上限4GBに達しました';
+const tempLimitError=()=>Object.assign(new Error(TEMP_LIMIT_MESSAGE),{code:'IMPORT_TEMP_LIMIT'});
 
 export function getProgress(){return {...progress};}
 export function cancelImport(){cancelRequested=true;}
 export async function retryFailedFiles(){
- if(!lastErrors.length||!lastItems.length)return toast('再試行できるエラーはありません');
- return runImport(lastItems,{retryPaths:[...lastErrors]});
+ const retryable=lastErrors.filter(item=>item.retryable===true);
+ if(!retryable.length||!lastItems.length)return toast('再試行できるエラーはありません');
+ return runImport(lastItems,{retryPaths:retryable});
 }
 export async function previewFiles(files){
  const sorted=[...files].sort((a,b)=>{
@@ -73,7 +76,7 @@ export async function runImport(items,options={}){
   const progressBytes=items.reduce((sum,item)=>sum+Math.max(0,Number(item.count)||0)*512,0);
   let tempBytes=zipBytes+stageInfo.bytes+progressBytes;
   const tempLimit=4*1024**3;
-  if(tempBytes>tempLimit)throw new Error('ZIP・展開済みJSON・進捗情報の合計が一時保存容量の上限4GBに達しました');
+  if(tempBytes>tempLimit)throw tempLimitError();
 
   const previous=retryPaths?null:options.savedProgress;
   const retryableErrors=(previous?.errorItems||[]).filter(item=>item.retryable===true);
@@ -113,11 +116,14 @@ export async function runImport(items,options={}){
      if(processed.has(processedKey)){const priorHash=processedHashes.get(processedKey);if(priorHash)seenStagedHashes.add(priorHash);continue;}
      if(cancelRequested)throw new DOMException('キャンセルされました','AbortError');
      const declaredSize=Number(entry.uncompressedSize);
-     if(Number.isFinite(declaredSize)&&declaredSize>=0&&tempBytes+declaredSize*2>tempLimit)throw new Error('ZIP・展開済みJSON・進捗情報の合計が一時保存容量の上限4GBに達しました');
+     if(Number.isFinite(declaredSize)&&declaredSize>=0&&tempBytes+declaredSize*2>tempLimit)throw tempLimitError();
      progress.stage='JSONを読み込み中';emit();
      let raw,hash;
-     try{raw=await readEntry(entry);if(tempBytes+raw.length*2>tempLimit)throw new Error('ZIP・展開済みJSON・進捗情報の合計が一時保存容量の上限4GBに達しました');hash=await hashJSON(raw);}
-     catch(error){if(error.message?.includes('一時保存容量'))throw error;progress.errors++;stats.errors++;progress.errorItems.push({zip:item.name,zipIndex,path:entry.filename,reason:error.message||'JSONを読み込めません',retryable:true});continue;}
+     try{raw=await readEntry(entry);}
+     catch(error){progress.errors++;stats.errors++;progress.errorItems.push({zip:item.name,zipIndex,path:entry.filename,reason:error.message||'JSONを読み込めません',retryable:true});continue;}
+     if(tempBytes+raw.length*2>tempLimit)throw tempLimitError();
+     try{hash=await hashJSON(raw);}
+     catch(error){progress.errors++;stats.errors++;const malformed=error instanceof SyntaxError;progress.errorItems.push({zip:item.name,zipIndex,path:entry.filename,reason:malformed?'JSONの構文が正しくありません':error.message||'JSONの確認に失敗しました',retryable:!malformed});if(malformed)await markProcessed(JSON.stringify([zipIndex,item.name,entry.filename]));continue;}
      if(preexistingStagedHashes.has(hash)&&!seenStagedHashes.has(hash)){
       // A staged record from before the last checkpoint is already represented.
       seenStagedHashes.add(hash);
@@ -127,10 +133,10 @@ export async function runImport(items,options={}){
       progress.duplicates++;stats.duplicates++;
      }else{
       tempBytes+=raw.length*2;
-      if(tempBytes>tempLimit)throw new Error('ZIP・展開済みJSON・進捗情報の合計が一時保存容量の上限4GBに達しました');
+      if(tempBytes>tempLimit)throw tempLimitError();
       let parsed;
       try{parsed=parseRecord(raw,entry.filename);}
-      catch(error){progress.errors++;stats.errors++;progress.errorItems.push({zip:item.name,path:entry.filename,reason:error.message||'JSON解析に失敗'});await markProcessed(processedKey,hash);continue;}
+      catch(error){progress.errors++;stats.errors++;progress.errorItems.push({zip:item.name,zipIndex,path:entry.filename,reason:error.message||'JSON解析に失敗',retryable:false});await markProcessed(processedKey,hash);continue;}
       const record={id:hash,hash,type:parsed.type,summary:parsed.summary,searchText:parsed.searchText,raw,sourcePath:entry.filename,sourceZip:item.name,sourceZipKey:`${zipIndex}:${item.name}`,playedAt:parsed.summary.playedAt||null,importedAt:new Date().toISOString(),batchId};
       try{await put('staging',record);}
       catch(storageError){storageError.storageFailure=true;throw storageError;}
@@ -152,7 +158,7 @@ export async function runImport(items,options={}){
  }catch(error){
   try{await discardImport(batchId);}catch{}
   progress.active=false;progress.stage=error.name==='AbortError'?'キャンセル':'中止';emit();
-  if(error.name!=='AbortError'){const message=error.name==='QuotaExceededError'?'端末の保存容量が不足しています。空き容量を確保してから再試行してください。':error.message;toast(`インポートを中止しました：${message}`);}else toast('インポートをキャンセルしました');
+  if(error.name!=='AbortError'){const message=error.name==='QuotaExceededError'?'端末の保存容量が不足しています。空き容量を確保してから再試行してください。':error.code==='IMPORT_TEMP_LIMIT'?TEMP_LIMIT_MESSAGE:error.message;toast(`インポートを中止しました：${message}`);}else toast('インポートをキャンセルしました');
   throw error;
  }finally{running=false;}
 }
