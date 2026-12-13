@@ -77,7 +77,7 @@ export async function runImport(items,options={}){
 
   const previous=retryPaths?null:options.savedProgress;
   const retryableErrors=(previous?.errorItems||[]).filter(item=>item.retryable===true);
-  processed=new Set(previous?.processed||[]);for(const item of retryableErrors){const itemIndex=items.findIndex(zip=>zip.name===item.zip);if(itemIndex>=0)processed.delete(JSON.stringify([itemIndex,item.zip,item.path]));}
+  processed=new Set(previous?.processed||[]);const retryableCompletedCount=retryableErrors.filter(item=>{const itemIndex=items.findIndex(zip=>zip.name===item.zip);return itemIndex>=0&&processed.has(JSON.stringify([itemIndex,item.zip,item.path]));}).length;for(const item of retryableErrors){const itemIndex=items.findIndex(zip=>zip.name===item.zip);if(itemIndex>=0)processed.delete(JSON.stringify([itemIndex,item.zip,item.path]));}
   processedHashes=new Map(Object.entries(previous?.processedHashes||{}));seenStagedHashes=new Set(processedHashes.values());
   const savedByZip=new Map(Object.entries(stageInfo.byZip||{}));
   for(const item of items){
@@ -87,7 +87,7 @@ export async function runImport(items,options={}){
   }
   progress={
    active:true,percent:0,stage:retryPaths?'エラーファイルを再試行中':'準備中',
-   done:retryPaths?0:Math.max(0,(Number(previous?.done)||0)-retryableErrors.length),
+   done:retryPaths?0:Math.max(0,(Number(previous?.done)||0)-retryableCompletedCount),
    total:retryPaths?retryPaths.length:items.reduce((sum,item)=>sum+(item.count||0),0),
    saved:retryPaths?0:stageInfo.count,
    duplicates:retryPaths?0:Number(previous?.duplicates)||0,
