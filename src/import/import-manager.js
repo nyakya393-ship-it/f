@@ -147,7 +147,7 @@ export async function runImport(items,options={}){
  }catch(error){
   try{await clearStaging(batchId);await remove('imports',batchId);await remove('importProgress',batchId);}catch{}
   progress.active=false;progress.stage=error.name==='AbortError'?'キャンセル':'中止';emit();
-  if(error.name!=='AbortError')toast(`インポートを中止しました：${error.message}`);else toast('インポートをキャンセルしました');
+  if(error.name!=='AbortError'){const message=error.name==='QuotaExceededError'?'端末の保存容量が不足しています。空き容量を確保してから再試行してください。':error.message;toast(`インポートを中止しました：${message}`);}else toast('インポートをキャンセルしました');
   throw error;
  }finally{running=false;}
 }
