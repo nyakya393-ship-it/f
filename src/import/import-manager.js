@@ -1,7 +1,7 @@
 import {inspectZip,readEntry} from './zip-reader.js';
 import {parseRecord} from './json-parser.js';
 import {hashJSON} from './duplicate-check.js';
-import {all,allHashes,getStagingInfo,put,clearStaging,commitStaging,remove,expireImport} from '../database/database.js';
+import {all,allHashes,getStagingInfo,put,commitStaging,expireImport,discardImport} from '../database/database.js';
 import {toast} from '../ui/toast.js';
 
 let running=false,cancelRequested=false,lastItems=[],lastErrors=[];
@@ -147,7 +147,7 @@ export async function runImport(items,options={}){
   window.dispatchEvent(new Event('records-updated'));
   return {...progress};
  }catch(error){
-  try{await clearStaging(batchId);await remove('imports',batchId);await remove('importProgress',batchId);}catch{}
+  try{await discardImport(batchId);}catch{}
   progress.active=false;progress.stage=error.name==='AbortError'?'キャンセル':'中止';emit();
   if(error.name!=='AbortError'){const message=error.name==='QuotaExceededError'?'端末の保存容量が不足しています。空き容量を確保してから再試行してください。':error.message;toast(`インポートを中止しました：${message}`);}else toast('インポートをキャンセルしました');
   throw error;
