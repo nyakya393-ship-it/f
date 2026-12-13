@@ -19,7 +19,7 @@ export async function createBackup(){
   for(const ref of refs){
    const record=await loadRecord(ref.id);
    if(!record||typeof record.raw!=='string'||!record.raw)throw new Error(`記録を読み出せません：${ref.id}`);
-   const hash=await hashJSON(record.raw);
+   const {hash}=await hashJSON(record.raw);
    if(hash!==ref.hash||hash!==record.hash)throw new Error(`記録のハッシュが一致しません：${ref.id}`);
    const parsed=parseRecord(record.raw,record.sourcePath||'');
    if(parsed.type!==record.type||parsed.type!==ref.type)throw new Error(`記録の種類が一致しません：${ref.id}`);
