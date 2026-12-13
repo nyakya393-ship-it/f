@@ -87,7 +87,7 @@ export async function runImport(items,options={}){
   }
   progress={
    active:true,percent:0,stage:retryPaths?'エラーファイルを再試行中':'準備中',
-   done:retryPaths?0:Number(previous?.done)||0,
+   done:retryPaths?0:Math.max(0,(Number(previous?.done)||0)-retryableErrors.length),
    total:retryPaths?retryPaths.length:items.reduce((sum,item)=>sum+(item.count||0),0),
    saved:retryPaths?0:stageInfo.count,
    duplicates:retryPaths?0:Number(previous?.duplicates)||0,
