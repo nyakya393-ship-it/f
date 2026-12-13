@@ -109,7 +109,7 @@ export async function runImport(items,options={}){
     for(const entry of entries){
      if(entry.directory||!entry.filename.toLowerCase().endsWith('.json'))continue;
      if(retryPaths&&!retryPaths.some(x=>(Number.isInteger(x.zipIndex)?x.zipIndex===zipIndex:x.zip===item.name)&&x.path===entry.filename))continue;
-     const processedKey=JSON.stringify([itemIndex,item.name,entry.filename]);
+     const processedKey=JSON.stringify([zipIndex,item.name,entry.filename]);
      if(processed.has(processedKey)){const priorHash=processedHashes.get(processedKey);if(priorHash)seenStagedHashes.add(priorHash);continue;}
      if(cancelRequested)throw new DOMException('キャンセルされました','AbortError');
      const declaredSize=Number(entry.uncompressedSize);
