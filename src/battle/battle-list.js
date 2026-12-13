@@ -1,6 +1,16 @@
 import {normalizeText} from '../import/json-parser.js';
+const searchCache=new WeakMap();
 const color=c=>c?`rgba(${Math.round((c.r||0)*255)},${Math.round((c.g||0)*255)},${Math.round((c.b||0)*255)},${c.a??1})`:'#aab0ba';
-export function filterBattles(records,filter){let list=[...records];if(filter.from)list=list.filter(r=>r.playedAt&&r.playedAt.slice(0,10)>=filter.from);if(filter.to)list=list.filter(r=>r.playedAt&&r.playedAt.slice(0,10)<=filter.to);if(filter.query){const terms=normalizeText(filter.query).split(/\s+/).filter(Boolean);list=list.filter(r=>{const s=normalizeText([r.searchText,r.summary?.stage,r.summary?.mode,r.summary?.rule,r.summary?.weapon,r.summary?.playerName,r.playedAt].join(' '));return terms.every(t=>s.includes(t));});}for(const [key,field] of [['mode','mode'],['rule','rule'],['stage','stage'],['weapon','weapon'],['result','result']])if(filter[key]?.length)list=list.filter(r=>filter[key].some(v=>String(r.summary?.[field]||'')===v||field==='weapon'&&normalizeText(r.searchText||'').includes(normalizeText(v))));list.sort((a,b)=>{const x=Date.parse(a.playedAt)||0,y=Date.parse(b.playedAt)||0;if(!x)return 1;if(!y)return -1;return filter.sort==='old'?x-y:y-x;});return list;}
+function searchable(r){let value=searchCache.get(r);if(value!==undefined)return value;const s=r.summary||{};value=normalizeText([r.searchText,s.stage,s.mode,s.rule,s.weapon,s.playerName,r.playedAt].join(' '));searchCache.set(r,value);return value;}
+export function filterBattles(records,filter){
+ let list=records;
+ if(filter.from)list=list.filter(r=>r.playedAt&&r.playedAt.slice(0,10)>=filter.from);
+ if(filter.to)list=list.filter(r=>r.playedAt&&r.playedAt.slice(0,10)<=filter.to);
+ for(const [key,field] of [['mode','mode'],['rule','rule'],['stage','stage'],['weapon','weapon'],['result','result']])if(filter[key]?.length)list=list.filter(r=>filter[key].some(v=>String(r.summary?.[field]||'')===v||field==='weapon'&&searchable(r).includes(normalizeText(v))));
+ if(filter.query){const terms=normalizeText(filter.query).split(/\s+/).filter(Boolean);list=list.filter(r=>{const s=searchable(r);return terms.every(t=>s.includes(t));});}
+ if(filter.sort==='old')list=[...list].sort((a,b)=>{const x=Date.parse(a.playedAt)||0,y=Date.parse(b.playedAt)||0;if(!x)return 1;if(!y)return -1;return x-y;});
+ return list;
+}
 export function battleCard(r){
  const s=r.summary||{},inks=s.ink||[],scoreTotal=inks.reduce((n,x)=>n+(Number(x.score)||0),0);
  const bar=inks.map(i=>{const width=i.ratio!=null?Number(i.ratio)*100:scoreTotal?Number(i.score||0)/scoreTotal*100:100/(inks.length||1);return `<span style="width:${Math.max(0,width)}%;background:${color(i.color)}"></span>`;}).join('');
