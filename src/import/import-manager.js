@@ -72,8 +72,10 @@ export async function runImport(items,options={}){
   const stagedHashes=stageInfo.hashes,preexistingStagedHashes=new Set(stageInfo.hashes),known=await allHashes('records');
   for(const hash of stagedHashes)known.add(hash);
   const zipBytes=items.reduce((sum,item)=>sum+(item.file?.size||0),0);
-  let tempBytes=zipBytes+stageInfo.bytes;
-  if(tempBytes>4*1024**3)throw new Error('一時保存容量の上限4GBに達しました');
+  const progressBytes=items.reduce((sum,item)=>sum+Math.max(0,Number(item.count)||0)*512,0);
+  let tempBytes=zipBytes+stageInfo.bytes+progressBytes;
+  const tempLimit=4*1024**3;
+  if(tempBytes>tempLimit)throw new Error('ZIP・展開済みJSON・進捗情報の合計が一時保存容量の上限4GBに達しました');
 
   const previous=retryPaths?null:options.savedProgress;
   processed=new Set(previous?.processed||[]);processedHashes=new Map(Object.entries(previous?.processedHashes||{}));seenStagedHashes=new Set(processedHashes.values());
@@ -109,10 +111,12 @@ export async function runImport(items,options={}){
      const processedKey=JSON.stringify([itemIndex,item.name,entry.filename]);
      if(processed.has(processedKey)){const priorHash=processedHashes.get(processedKey);if(priorHash)seenStagedHashes.add(priorHash);continue;}
      if(cancelRequested)throw new DOMException('キャンセルされました','AbortError');
+     const declaredSize=Number(entry.uncompressedSize);
+     if(Number.isFinite(declaredSize)&&declaredSize>=0&&tempBytes+declaredSize*2>tempLimit)throw new Error('ZIP・展開済みJSON・進捗情報の合計が一時保存容量の上限4GBに達しました');
      progress.stage='JSONを読み込み中';emit();
      let raw,hash;
-     try{raw=await readEntry(entry);hash=await hashJSON(raw);}
-     catch(error){progress.errors++;stats.errors++;progress.errorItems.push({zip:item.name,path:entry.filename,reason:error.message||'JSONを読み込めません'});await markProcessed(processedKey);continue;}
+     try{raw=await readEntry(entry);if(tempBytes+raw.length*2>tempLimit)throw new Error('ZIP・展開済みJSON・進捗情報の合計が一時保存容量の上限4GBに達しました');hash=await hashJSON(raw);}
+     catch(error){if(error.message?.includes('一時保存容量'))throw error;progress.errors++;stats.errors++;progress.errorItems.push({zip:item.name,path:entry.filename,reason:error.message||'JSONを読み込めません'});await markProcessed(processedKey);continue;}
      if(preexistingStagedHashes.has(hash)&&!seenStagedHashes.has(hash)){
       // A staged record from before the last checkpoint is already represented.
       seenStagedHashes.add(hash);
@@ -121,8 +125,8 @@ export async function runImport(items,options={}){
      }else if(stagedHashes.has(hash)){
       progress.duplicates++;stats.duplicates++;
      }else{
-      tempBytes+=new Blob([raw]).size;
-      if(tempBytes>4*1024**3)throw new Error('一時保存容量の上限4GBに達しました');
+      tempBytes+=raw.length*2;
+      if(tempBytes>tempLimit)throw new Error('ZIP・展開済みJSON・進捗情報の合計が一時保存容量の上限4GBに達しました');
       let parsed;
       try{parsed=parseRecord(raw,entry.filename);}
       catch(error){progress.errors++;stats.errors++;progress.errorItems.push({zip:item.name,path:entry.filename,reason:error.message||'JSON解析に失敗'});await markProcessed(processedKey,hash);continue;}
