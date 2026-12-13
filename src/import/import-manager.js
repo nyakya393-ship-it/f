@@ -7,7 +7,7 @@ import {toast} from '../ui/toast.js';
 let running=false,cancelRequested=false,lastItems=[],lastErrors=[];
 let progress={active:false,percent:0,stage:'待機中',done:0,total:0,saved:0,duplicates:0,errors:0,errorItems:[],zipResults:[],file:''};
 const emit=()=>window.dispatchEvent(new CustomEvent('import-progress',{detail:{...progress}}));
-const zipResult=(name)=>({name,battles:0,salmon:0,other:0,duplicates:0,errors:0});
+const zipResult=(name,index)=>({name,index,battles:0,salmon:0,other:0,duplicates:0,errors:0});
 
 export function getProgress(){return {...progress};}
 export function cancelImport(){cancelRequested=true;}
@@ -24,7 +24,7 @@ export async function previewFiles(files){
   return a.name.localeCompare(b.name,'ja');
  });
  const out=[];
- for(const file of sorted){const z=await inspectZip(file);out.push({file,name:file.name,count:z.jsonCount});await z.reader.close();}
+ for(let index=0;index<sorted.length;index++){const file=sorted[index],z=await inspectZip(file);out.push({file,name:file.name,count:z.jsonCount,index});await z.reader.close();}
  return out;
 }
 export async function findInterruptedImports(){
@@ -77,13 +77,14 @@ export async function runImport(items,options={}){
 
   const previous=retryPaths?null:options.savedProgress;
   const retryableErrors=(previous?.errorItems||[]).filter(item=>item.retryable===true);
-  processed=new Set(previous?.processed||[]);const retryableCompletedCount=retryableErrors.filter(item=>{const itemIndex=items.findIndex(zip=>zip.name===item.zip);return itemIndex>=0&&processed.has(JSON.stringify([itemIndex,item.zip,item.path]));}).length;for(const item of retryableErrors){const itemIndex=items.findIndex(zip=>zip.name===item.zip);if(itemIndex>=0)processed.delete(JSON.stringify([itemIndex,item.zip,item.path]));}
+  processed=new Set(previous?.processed||[]);const retryableCompletedCount=retryableErrors.filter(item=>{const itemIndex=Number.isInteger(item.zipIndex)?item.zipIndex:items.findIndex(zip=>zip.name===item.zip);return itemIndex>=0&&processed.has(JSON.stringify([itemIndex,item.zip,item.path]));}).length;for(const item of retryableErrors){const itemIndex=Number.isInteger(item.zipIndex)?item.zipIndex:items.findIndex(zip=>zip.name===item.zip);if(itemIndex>=0)processed.delete(JSON.stringify([itemIndex,item.zip,item.path]));}
   processedHashes=new Map(Object.entries(previous?.processedHashes||{}));seenStagedHashes=new Set(processedHashes.values());
   const savedByZip=new Map(Object.entries(stageInfo.byZip||{}));
-  for(const item of items){
-   const saved=savedByZip.get(item.name)||{};
-   const old=(previous?.zipResults||[]).find(x=>x.name===item.name)||{};
-   zipStats.set(item.name,{...zipResult(item.name),battles:Number(saved.battle)||0,salmon:Number(saved.salmon)||0,other:Number(saved.other)||0,duplicates:Number(old.duplicates)||0,errors:Math.max(0,(Number(old.errors)||0)-retryableErrors.filter(error=>error.zip===item.name).length)});
+  for(let itemIndex=0;itemIndex<items.length;itemIndex++){
+   const item=items[itemIndex],zipIndex=Number.isInteger(item.index)?item.index:itemIndex,zipKey=`${zipIndex}:${item.name}`;
+   const saved=savedByZip.get(zipKey)||savedByZip.get(item.name)||{};
+   const old=(previous?.zipResults||[]).find(x=>x.index===zipIndex)||((previous?.zipResults||[]).filter(x=>x.name===item.name).length===1?(previous?.zipResults||[]).find(x=>x.name===item.name):null)||{};
+   zipStats.set(zipIndex,{...zipResult(item.name,zipIndex),battles:Number(saved.battle)||0,salmon:Number(saved.salmon)||0,other:Number(saved.other)||0,duplicates:Number(old.duplicates)||0,errors:Math.max(0,(Number(old.errors)||0)-retryableErrors.filter(error=>error.zipIndex===zipIndex||(!Number.isInteger(error.zipIndex)&&error.zip===item.name)).length)});
   }
   progress={
    active:true,percent:0,stage:retryPaths?'エラーファイルを再試行中':'準備中',
@@ -99,7 +100,7 @@ export async function runImport(items,options={}){
   await persist();
 
   for(let itemIndex=0;itemIndex<items.length;itemIndex++){
-   const item=items[itemIndex],stats=zipStats.get(item.name)||zipResult(item.name);
+   const item=items[itemIndex],zipIndex=Number.isInteger(item.index)?item.index:itemIndex,stats=zipStats.get(zipIndex)||zipResult(item.name,zipIndex);
    if(cancelRequested)throw new DOMException('キャンセルされました','AbortError');
    progress.file=item.name;progress.stage='ZIPを展開中';emit();
    const {reader}=await inspectZip(item.file);
@@ -107,7 +108,7 @@ export async function runImport(items,options={}){
     const entries=await reader.getEntries();
     for(const entry of entries){
      if(entry.directory||!entry.filename.toLowerCase().endsWith('.json'))continue;
-     if(retryPaths&&!retryPaths.some(x=>x.zip===item.name&&x.path===entry.filename))continue;
+     if(retryPaths&&!retryPaths.some(x=>(Number.isInteger(x.zipIndex)?x.zipIndex===zipIndex:x.zip===item.name)&&x.path===entry.filename))continue;
      const processedKey=JSON.stringify([itemIndex,item.name,entry.filename]);
      if(processed.has(processedKey)){const priorHash=processedHashes.get(processedKey);if(priorHash)seenStagedHashes.add(priorHash);continue;}
      if(cancelRequested)throw new DOMException('キャンセルされました','AbortError');
@@ -116,7 +117,7 @@ export async function runImport(items,options={}){
      progress.stage='JSONを読み込み中';emit();
      let raw,hash;
      try{raw=await readEntry(entry);if(tempBytes+raw.length*2>tempLimit)throw new Error('ZIP・展開済みJSON・進捗情報の合計が一時保存容量の上限4GBに達しました');hash=await hashJSON(raw);}
-     catch(error){if(error.message?.includes('一時保存容量'))throw error;progress.errors++;stats.errors++;progress.errorItems.push({zip:item.name,path:entry.filename,reason:error.message||'JSONを読み込めません',retryable:true});continue;}
+     catch(error){if(error.message?.includes('一時保存容量'))throw error;progress.errors++;stats.errors++;progress.errorItems.push({zip:item.name,zipIndex,path:entry.filename,reason:error.message||'JSONを読み込めません',retryable:true});continue;}
      if(preexistingStagedHashes.has(hash)&&!seenStagedHashes.has(hash)){
       // A staged record from before the last checkpoint is already represented.
       seenStagedHashes.add(hash);
@@ -130,7 +131,7 @@ export async function runImport(items,options={}){
       let parsed;
       try{parsed=parseRecord(raw,entry.filename);}
       catch(error){progress.errors++;stats.errors++;progress.errorItems.push({zip:item.name,path:entry.filename,reason:error.message||'JSON解析に失敗'});await markProcessed(processedKey,hash);continue;}
-      const record={id:hash,hash,type:parsed.type,summary:parsed.summary,searchText:parsed.searchText,raw,sourcePath:entry.filename,sourceZip:item.name,playedAt:parsed.summary.playedAt||null,importedAt:new Date().toISOString(),batchId};
+      const record={id:hash,hash,type:parsed.type,summary:parsed.summary,searchText:parsed.searchText,raw,sourcePath:entry.filename,sourceZip:item.name,sourceZipKey:`${zipIndex}:${item.name}`,playedAt:parsed.summary.playedAt||null,importedAt:new Date().toISOString(),batchId};
       try{await put('staging',record);}
       catch(storageError){storageError.storageFailure=true;throw storageError;}
       known.add(hash);stagedHashes.add(hash);seenStagedHashes.add(hash);progress.saved++;
