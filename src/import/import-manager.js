@@ -106,9 +106,8 @@ export async function runImport(items,options={}){
    const item=items[itemIndex],zipIndex=Number.isInteger(item.index)?item.index:itemIndex,stats=zipStats.get(zipIndex)||zipResult(item.name,zipIndex);
    if(cancelRequested)throw new DOMException('キャンセルされました','AbortError');
    progress.file=item.name;progress.stage='ZIPを展開中';emit();
-   const {reader}=await inspectZip(item.file);
+   const {reader,entries}=await inspectZip(item.file);
    try{
-    const entries=await reader.getEntries();
     for(const entry of entries){
      if(entry.directory||!entry.filename.toLowerCase().endsWith('.json'))continue;
      if(retryPaths&&!retryPaths.some(x=>(Number.isInteger(x.zipIndex)?x.zipIndex===zipIndex:x.zip===item.name)&&x.path===entry.filename))continue;
