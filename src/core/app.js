@@ -16,7 +16,7 @@ function bindGlobal(){ $('#import-open').onclick=openImport;$('#theme-toggle').o
 
 function showResumePrompt(records,index=0){
  if(index>=records.length)return;
- const meta=records[index],savedFiles=meta.files||[],files=savedFiles.map(f=>({name:f.name,count:f.count,file:new File([f.blob],f.name,{lastModified:f.lastModified||Date.now()})})),remaining=records.slice(index+1);
+ const meta=records[index],savedFiles=meta.files||[],files=savedFiles.map((f,index)=>({name:f.name,index:Number.isInteger(f.index)?f.index:index,count:f.count,file:new File([f.blob],f.name,{lastModified:f.lastModified||Date.now()})})),remaining=records.slice(index+1);
  const modal=showModal(`<h2>中断されたインポートがあります</h2><p class="muted">${files.length}個のZIPの処理が中断されています。保存済みの一時データから再開できます。${records.length-index>1?`（残り${records.length-index}件）`:''}</p><div class="modal-actions"><button class="button" id="resume-restart">最初からやり直す</button><button class="button primary" id="resume-continue">続きから再開</button></div>`,{locked:true});
  modal.querySelector('#resume-continue').onclick=async()=>{closeModal();try{await runImport(files,{batchId:meta.id,createdAt:meta.createdAt,savedProgress:meta.savedProgress});pendingInterrupted=remaining;}catch{if(remaining.length)showResumePrompt(remaining);}};
  modal.querySelector('#resume-restart').onclick=async()=>{closeModal();try{const {discardImport}=await import('../database/database.js');await discardImport(meta.id);await runImport(files);pendingInterrupted=remaining;}catch{if(remaining.length)showResumePrompt(remaining);}};
