@@ -1,7 +1,7 @@
 import {inspectZip,readEntry} from './zip-reader.js';
 import {parseRecord} from './json-parser.js';
 import {hashJSON} from './duplicate-check.js';
-import {all,allHashes,getStagingInfo,put,clearStaging,commitStaging,remove} from '../database/database.js';
+import {all,allHashes,getStagingInfo,put,clearStaging,commitStaging,remove,expireImport} from '../database/database.js';
 import {toast} from '../ui/toast.js';
 
 let running=false,cancelRequested=false,lastItems=[],lastErrors=[];
@@ -33,16 +33,14 @@ export async function findInterruptedImports(){
  for(const record of records){
   if(record.status!=='in-progress')continue;
   const saved=progressMap.get(record.id);
-  if(now-((saved?.updatedAt)||record.updatedAt||record.createdAt||0)>30*86400000){
+  if(now-((saved?.updatedAt)||record.updatedAt||record.createdAt||0)>=30*86400000){
    const expiredBytes=(record.files||[]).reduce((sum,file)=>sum+(Number(file.size)||Number(file.blob?.size)||0),0)+(Number((await getStagingInfo(record.id)).bytes)||0);
    const expired={
     id:record.id,status:'expired',createdAt:record.createdAt||null,
     expiredAt:new Date(now).toISOString(),zipNames:(record.files||[]).map(file=>file.name),
     expiredBytes,deletedTemporaryData:true
    };
-   await clearStaging(record.id);
-   await put('imports',expired);
-   await remove('importProgress',record.id);
+   await expireImport(record.id,expired);
    window.dispatchEvent(new CustomEvent('import-temp-expired',{detail:expired}));
    continue;
   }
