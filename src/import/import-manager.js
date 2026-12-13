@@ -147,7 +147,9 @@ export async function runImport(items,options={}){
     }
    }finally{await reader.close();}
   }
+  if(cancelRequested)throw new DOMException('キャンセルされました','AbortError');
   progress.stage='正式データへ保存中';emit();
+  if(cancelRequested)throw new DOMException('キャンセルされました','AbortError');
   const history={id:batchId,status:'completed',completedAt:new Date().toISOString(),zipNames:items.map(item=>item.name),saved:progress.saved,duplicates:progress.duplicates,errors:progress.errors,errorItems:progress.errorItems,zipResults:[...zipStats.values()]};
   const moved=await commitStaging(batchId,false,history,progress.saved);
   progress.saved=moved;progress.percent=100;progress.stage='完了';progress.active=false;
