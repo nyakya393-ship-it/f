@@ -83,7 +83,7 @@ export async function runImport(items,options={}){
   for(const item of items){
    const saved=savedByZip.get(item.name)||{};
    const old=(previous?.zipResults||[]).find(x=>x.name===item.name)||{};
-   zipStats.set(item.name,{...zipResult(item.name),battles:Number(saved.battle)||0,salmon:Number(saved.salmon)||0,other:Number(saved.other)||0,duplicates:Number(old.duplicates)||0,errors:Number(old.errors)||0});
+   zipStats.set(item.name,{...zipResult(item.name),battles:Number(saved.battle)||0,salmon:Number(saved.salmon)||0,other:Number(saved.other)||0,duplicates:Number(old.duplicates)||0,errors:Math.max(0,(Number(old.errors)||0)-retryableErrors.filter(error=>error.zip===item.name).length)});
   }
   progress={
    active:true,percent:0,stage:retryPaths?'エラーファイルを再試行中':'準備中',
