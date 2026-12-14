@@ -12,7 +12,7 @@ const TEMP_LIMIT_MESSAGE='ZIP・展開済みJSON・進捗情報の合計が一�
 const tempLimitError=()=>Object.assign(new Error(TEMP_LIMIT_MESSAGE),{code:'IMPORT_TEMP_LIMIT'});
 
 export function getProgress(){return {...progress};}
-export function cancelImport(){cancelRequested=true;}
+export function cancelImport(){if(!running||cancelRequested)return;cancelRequested=true;progress.stage='キャンセル処理中';emit();}
 export async function retryFailedFiles(){
  const retryable=lastErrors.filter(item=>item.retryable===true);
  if(!retryable.length||!lastItems.length)return toast('再試行できるエラーはありません');
