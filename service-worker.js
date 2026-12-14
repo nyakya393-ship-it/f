@@ -1,4 +1,4 @@
-const CACHE='horagai-bay-viewer-v42';
+const CACHE='horagai-bay-viewer-v43';
 const CORE=[
   './',
   './index.html',
