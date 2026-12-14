@@ -61,7 +61,7 @@
 
 1. リポジトリのファイルをGitHubに配置します。
 2. リポジトリの **Settings → Pages** を開きます。
-3. **Deploy from a branch** を選び、ブランチを `main)、フォルダーを `/(root)` に設定します。
+3. **Deploy from a branch** を選び、ブランチを `main`、フォルダーを `/(root)` に設定します。
 4. 公開されたURLにアクセスします。
 
 ## 使用ライブラリ
