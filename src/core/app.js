@@ -24,7 +24,106 @@ function showResumePrompt(records,index=0){
 
 function showJSONViewer(record){let size='中';const pretty=JSON.stringify(JSON.parse(record.raw),null,2);const escaped=esc(pretty).replace(/(&quot;[^&]*?&quot;)(?=\s*:)/g,'<span class="json-key">$1</span>').replace(/(:\s*)(&quot;[^&]*?&quot;)/g,'$1<span class="json-string">$2</span>').replace(/(:\s*)(-?\d+(?:\.\d+)?)/g,'$1<span class="json-number">$2</span>').replace(/(:\s*)(true|false|null)/g,'$1<span class="json-bool">$2</span>');const modal=showModal(`<div class="record-meta"><div><h2 style="margin:0">JSON閲覧</h2><small class="muted">${esc(record.sourcePath||record.id)} ・ ${(new Blob([record.raw]).size/1024).toFixed(1)} KB</small></div><button class="icon-button" id="json-fullscreen"><span class="material-symbols-rounded">fullscreen</span></button></div><div class="toolbar" style="margin:12px 0"><button class="button" id="json-copy">全体コピー</button><button class="button" id="json-download">ダウンロード</button><select id="json-size" class="field" style="width:auto"><option value="12">小</option><option value="14" selected>中</option><option value="17">大</option></select><button class="button" id="json-zoom-in">拡大</button><button class="button" id="json-zoom-out">縮小</button></div><pre id="json-content" class="json-content"><code>${escaped}</code></pre>`,{});const pre=modal.querySelector('#json-content');modal.querySelector('#json-size').onchange=e=>pre.style.fontSize=`${e.target.value}px`;let px=14;modal.querySelector('#json-zoom-in').onclick=()=>{px=Math.min(28,px+1);pre.style.fontSize=`${px}px`;};modal.querySelector('#json-zoom-out').onclick=()=>{px=Math.max(8,px-1);pre.style.fontSize=`${px}px`;};modal.querySelector('#json-copy').onclick=async()=>{try{await navigator.clipboard.writeText(pretty);toast('JSONをコピーしました');}catch{toast('コピーできませんでした');}};modal.querySelector('#json-download').onclick=()=>{const blob=new Blob([record.raw],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=record.sourcePath?.split('/').pop()||`${record.id}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};modal.querySelector('#json-fullscreen').onclick=()=>{if(modal.requestFullscreen)modal.requestFullscreen().catch(()=>toast('全画面表示にできませんでした'));};}
 
-async function exportAnalysis(){try{const source=$('#main-content'),clone=source.cloneNode(true),width=Math.max(360,source.scrollWidth),height=Math.max(500,source.scrollHeight),styles=await Promise.all(['styles/base.css','styles/layout.css','styles/components.css','styles/screens.css'].map(async path=>{try{return await (await fetch(path)).text();}catch{return '';}}));const originalCanvases=[...source.querySelectorAll('canvas')],clonedCanvases=[...clone.querySelectorAll('canvas')];clonedCanvases.forEach((canvas,i)=>{const image=document.createElement('img');try{image.src=originalCanvases[i].toDataURL('image/png');}catch{}image.style.cssText='display:block;width:100%;height:auto;';canvas.replaceWith(image);});clone.style.cssText=`width:${width}px;max-width:none;height:auto;overflow:visible;padding:28px;background:${getComputedStyle(document.body).getPropertyValue('--bg')||'#fff'};color:${getComputedStyle(document.body).getPropertyValue('--text')||'#222'};`;const css=styles.join('\n').replace(/<\/style/gi,'<\\/style');const html=`<div xmlns="http://www.w3.org/1999/xhtml" style="width:${width}px;background:${getComputedStyle(document.body).getPropertyValue('--bg')||'#fff'};color:${getComputedStyle(document.body).getPropertyValue('--text')||'#222'};font-family:Arial,sans-serif"><style>${css}</style>${clone.outerHTML}</div>`;const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height+56}"><foreignObject width="100%" height="100%">${html}</foreignObject></svg>`;const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));const image=new Image();image.onload=async()=>{const canvas=document.createElement('canvas');canvas.width=width*2;canvas.height=(height+56)*2;const ctx=canvas.getContext('2d');ctx.scale(2,2);ctx.drawImage(image,0,0);URL.revokeObjectURL(url);canvas.toBlob(async blob=>{if(!blob)return toast('画像を作成できませんでした');const file=new File([blob],`Horagai-analysis-${new Date().toISOString().slice(0,10)}.png`,{type:'image/png'});if(navigator.canShare?.({files:[file]})&&navigator.share){try{await navigator.share({files:[file],title:'Horagai Bay Viewer 分析'});return;}catch{}}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('分析画面を画像にしました');},'image/png');};image.onerror=()=>{URL.revokeObjectURL(url);toast('画像の書き出しに失敗しました');};image.src=url;}catch(e){toast(`画像出力に失敗しました：${e.message}`);}}
+async function exportAnalysis(){
+ let svgUrl='';
+ try{
+  const source=$('#main-content');
+  if(!source)throw new Error('分析画面が見つかりません');
+  if(document.fonts?.ready)await document.fonts.ready;
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const clone=source.cloneNode(true);
+  const width=Math.max(360,Math.ceil(source.getBoundingClientRect().width||source.scrollWidth));
+  const height=Math.max(500,Math.ceil(source.scrollHeight));
+  const rootStyle=getComputedStyle(document.documentElement);
+  const bodyStyle=getComputedStyle(document.body);
+  const bg=rootStyle.getPropertyValue('--bg').trim()||bodyStyle.backgroundColor||'#fff';
+  const fg=rootStyle.getPropertyValue('--text').trim()||bodyStyle.color||'#222';
+  const originals=[...source.querySelectorAll('canvas')];
+  const copies=[...clone.querySelectorAll('canvas')];
+  copies.forEach((target,i)=>{
+   const img=document.createElement('img');
+   img.alt='分析グラフ';
+   img.style.cssText='display:block;width:100%;height:100%;object-fit:contain;';
+   try{img.src=originals[i]?.toDataURL('image/png')||'';}catch{img.alt='グラフを画像化できませんでした';}
+   target.replaceWith(img);
+  });
+  const originalControls=[...source.querySelectorAll('input,select,textarea')];
+  const clonedControls=[...clone.querySelectorAll('input,select,textarea')];
+  originalControls.forEach((control,i)=>{
+   const target=clonedControls[i];if(!target)return;
+   if('value'in control)target.setAttribute('value',control.value);
+   if('checked'in control){if(control.checked)target.setAttribute('checked','');else target.removeAttribute('checked');}
+  });
+  clone.style.cssText=`box-sizing:border-box;width:${width}px;max-width:none;min-height:${height}px;height:auto;overflow:visible;padding:28px;background:${bg};color:${fg};`;
+  const stylePaths=['styles/base.css','styles/layout.css','styles/components.css','styles/screens.css'];
+  const styleResults=await Promise.all(stylePaths.map(async path=>{
+   const response=await fetch(new URL(path,document.baseURI));
+   if(!response.ok)throw new Error(`スタイルシートを読み込めません：${path}`);
+   return response.text();
+  }));
+  let css=styleResults.join('\n');
+  css=css.replace(/url\(([^)]+)\)/g,(match,raw)=>{
+   const value=raw.trim().replace(/^(['"])(.*)\\1$/,'$2');
+   if(!value||/^(data:|https?:|blob:|#)/i.test(value))return match;
+   try{return `url("${new URL(value,document.baseURI).href}")`;}catch{return match;}
+  });
+  css=css.replace(/\]\]>/g,']]]]><![CDATA[>');
+  const wrapperStyle=`display:block;box-sizing:border-box;width:${width}px;min-height:${height}px;padding:0;margin:0;background:${bg};color:${fg};font-family:Arial,'Noto Sans JP',sans-serif;`;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="${width}" height="${height}"><foreignObject x="0" y="0" width="${width}" height="${height}"><div xmlns="http://www.w3.org/1999/xhtml" style="${wrapperStyle}"><style><![CDATA[${css}]]></style>${clone.outerHTML}</div></foreignObject></svg>`;
+  svgUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
+  const image=new Image();
+  await new Promise((resolve,reject)=>{
+   image.onload=resolve;
+   image.onerror=()=>reject(new Error('分析画面を画像に変換できませんでした'));
+   image.src=svgUrl;
+   if(image.decode)image.decode().then(resolve).catch(()=>{});
+  });
+  URL.revokeObjectURL(svgUrl);svgUrl='';
+  const maxSide=8192,maxPixels=40000000;
+  const scale=Math.min(2,maxSide/width,maxSide/height,Math.sqrt(maxPixels/(width*height)));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.floor(width*scale));
+  canvas.height=Math.max(1,Math.floor(height*scale));
+  const ctx=canvas.getContext('2d');
+  if(!ctx)throw new Error('画像用キャンバスを作成できません');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(image,0,0,canvas.width,canvas.height);
+  const blob=await new Promise(resolve=>{
+   if(canvas.toBlob)canvas.toBlob(resolve,'image/png');
+   else resolve(null);
+  });
+  let output=blob;
+  if(!output){
+   const data=canvas.toDataURL('image/png');
+   const response=await fetch(data);
+   output=await response.blob();
+  }
+  if(!output||!output.size)throw new Error('PNG画像を作成できませんでした');
+  const fileName=`Horagai-analysis-${new Date().toISOString().slice(0,10)}.png`;
+  const file=new File([output],fileName,{type:'image/png'});
+  if(navigator.share&&navigator.canShare){
+   try{
+    if(navigator.canShare({files:[file]})){
+     await navigator.share({files:[file],title:'Horagai Bay Viewer 分析'});
+     toast('分析画面を共有しました');
+     return;
+    }
+   }catch(error){
+    if(error?.name==='AbortError')return;
+   }
+  }
+  const downloadUrl=URL.createObjectURL(output);
+  const anchor=document.createElement('a');
+  anchor.href=downloadUrl;anchor.download=fileName;
+  document.body.appendChild(anchor);anchor.click();anchor.remove();
+  setTimeout(()=>URL.revokeObjectURL(downloadUrl),5000);
+  toast('分析画面を画像として保存しました');
+ }catch(error){
+  toast(`画像出力に失敗しました：${error?.message||'不明なエラー'}`);
+ }finally{
+  if(svgUrl)URL.revokeObjectURL(svgUrl);
+ }
+}
 
 async function init(){initSettings();requestPersistentStorage().catch(()=>false);await refreshRecords();bindGlobal();await render();const p=getProgress();if(p.active)updateProgress(p);if('serviceWorker'in navigator&&location.protocol.startsWith('http')){let refreshing=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(refreshing)return;refreshing=true;location.reload();});navigator.serviceWorker.register('./service-worker.js',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>{});}const interrupted=await findInterruptedImports();if(interrupted.length)showResumePrompt(interrupted);}
 init().catch(e=>{console.error(e);toast(`起動エラー：${e.message}`);});
