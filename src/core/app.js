@@ -63,7 +63,7 @@ async function exportAnalysis(){
   }));
   let css=styleResults.join('\n');
   css=css.replace(/url\(([^)]+)\)/g,(match,raw)=>{
-   const value=raw.trim().replace(/^(['"])(.*)\\1$/,'$2');
+   const value=raw.trim().replace(/^['"]|['"]$/g,'');
    if(!value||/^(data:|https?:|blob:|#)/i.test(value))return match;
    try{return `url("${new URL(value,document.baseURI).href}")`;}catch{return match;}
   });
