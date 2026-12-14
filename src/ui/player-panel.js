@@ -43,7 +43,7 @@ function makePanelHTML(info){
  const p=info.player||{},member=info.member||{},battle=info.kind==='battle';
  const weapons=battle?[p.weapon]:list(info.weapons?.length?info.weapons:member.weapons);
  const specials=battle?[p.weapon?.specialWeapon||p.weapon?.special||p.specialWeapon]:list(info.specials?.length?info.specials:member.specialWeapon);
- const weaponHTML=`<section class="detail-section"><h3>ブキ</h3>${weaponRows(weapons,1)}${battle&&p.weapon?.subWeapon?`<div class="player-row">${img(p.weapon.subWeapon)?`<img data-load-priority="1" src="${esc(img(p.weapon.subWeapon))}" alt="">`:''}<b>${esc(p.weapon.subWeapon.name||'')}</b></div>`:''}${specials.some(s=>s?.name||img(s))?`<div class="player-specials">${specialIcons(specials,battle)}</div>`:''}</section>`;
+ const weaponHTML=`<section class="detail-section"><h3>ブキ</h3>${weaponRows(weapons,1)}${battle&&p.weapon?.subWeapon?`<div class="player-row">${img(p.weapon.subWeapon)?`<img data-load-priority="1" src="${esc(img(p.weapon.subWeapon))}" alt="">`:''}<b>${esc(p.weapon.subWeapon.name||'')}</b></div>`:''}${specials.some(s=>s?.name||img(s))?`<div class="player-specials">${specialIcons(specials,true)}</div>`:''}</section>`;
  return `<button class="icon-button player-panel-close" data-close-player aria-label="プレイヤー詳細を閉じる"><span class="material-symbols-rounded">close</span></button><div style="clear:both"></div>${nameplateHTML(p)}<div class="eyebrow" style="margin-top:18px">PLAYER</div>${playerNameHTML(p)}${battle?`<section class="detail-section"><h3>ギア</h3>${gearHTML(p)||'—'}</section>`:''}${weaponHTML}${battle?battleStats(p):salmonStats(member)}`;
 }
 function trimPlayerCache(){
