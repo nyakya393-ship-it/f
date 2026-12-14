@@ -26,7 +26,11 @@ function weaponRows(weapons,priority=1){
 function specialIcons(specials,showNames=false){
  const unique=[],seen=new Set();
  for(const s of list(specials)){const key=s?.id||s?.name||img(s);if(!key||seen.has(key))continue;seen.add(key);unique.push(s);}
- return unique.map(s=>img(s)?`<span class="player-special-item"><img class="player-special-icon" data-load-priority="2" src="${esc(img(s))}" alt="${esc(s.name||'スペシャル') }" title="${esc(s.name||'')}">${showNames&&s.name?`<b>${esc(s.name)}</b>`:''}</span>`:'').join('');
+ return unique.map(s=>{
+  const image=img(s),name=s?.name||'';
+  if(!image&&!name)return '';
+  return `<span class="player-special-item">${image?`<img class="player-special-icon" data-load-priority="2" src="${esc(image)}" alt="${esc(name||'スペシャル')}" title="${esc(name)}">`:''}${showNames&&name?`<b>${esc(name)}</b>`:''}</span>`;
+ }).join('');
 }
 function battleStats(p){
  const r=p.result||p;
@@ -38,8 +42,8 @@ function salmonStats(member){
 function makePanelHTML(info){
  const p=info.player||{},member=info.member||{},battle=info.kind==='battle';
  const weapons=battle?[p.weapon]:list(info.weapons?.length?info.weapons:member.weapons);
- const specials=battle?[p.weapon?.specialWeapon]:list(info.specials?.length?info.specials:member.specialWeapon);
- const weaponHTML=`<section class="detail-section"><h3>ブキ</h3>${weaponRows(weapons,1)}${battle&&p.weapon?.subWeapon?`<div class="player-row">${img(p.weapon.subWeapon)?`<img data-load-priority="1" src="${esc(img(p.weapon.subWeapon))}" alt="">`:''}<b>${esc(p.weapon.subWeapon.name||'')}</b></div>`:''}${specials.some(s=>img(s))?`<div class="player-specials">${specialIcons(specials,battle)}</div>`:''}</section>`;
+ const specials=battle?[p.weapon?.specialWeapon||p.weapon?.special||p.specialWeapon]:list(info.specials?.length?info.specials:member.specialWeapon);
+ const weaponHTML=`<section class="detail-section"><h3>ブキ</h3>${weaponRows(weapons,1)}${battle&&p.weapon?.subWeapon?`<div class="player-row">${img(p.weapon.subWeapon)?`<img data-load-priority="1" src="${esc(img(p.weapon.subWeapon))}" alt="">`:''}<b>${esc(p.weapon.subWeapon.name||'')}</b></div>`:''}${specials.some(s=>s?.name||img(s))?`<div class="player-specials">${specialIcons(specials,battle)}</div>`:''}</section>`;
  return `<button class="icon-button player-panel-close" data-close-player aria-label="プレイヤー詳細を閉じる"><span class="material-symbols-rounded">close</span></button><div style="clear:both"></div>${nameplateHTML(p)}<div class="eyebrow" style="margin-top:18px">PLAYER</div>${playerNameHTML(p)}${battle?`<section class="detail-section"><h3>ギア</h3>${gearHTML(p)||'—'}</section>`:''}${weaponHTML}${battle?battleStats(p):salmonStats(member)}`;
 }
 function trimPlayerCache(){
