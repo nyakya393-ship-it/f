@@ -1,7 +1,7 @@
 import {normalizeText} from '../import/json-parser.js';
 const searchCache=new WeakMap();
 const color=c=>c?`rgba(${Math.round((c.r||0)*255)},${Math.round((c.g||0)*255)},${Math.round((c.b||0)*255)},${c.a??1})`:'#aab0ba';
-function modeAccent(mode){const value=String(mode||'').toUpperCase();if(/FEST|フェス|TRICOLOR|トリカラ/.test(value))return '#d2a52d';if(/EVENT|イベント|LEAGUE|リーグ/.test(value))return '#d66b9a';if(/X_MATCH|Xマッチ/.test(value))return '#9272d5';if(/CHALLENGE|チャレンジ/.test(value))return '#df8d42';if(/OPEN|オープン|BANKARA|バンカラ/.test(value))return '#4b91d1';if(/REGULAR|レギュラー|TURF_WAR|ナワバリ/.test(value))return '#2ba895';return '#8b95a5';}
+function modeAccent(mode){const value=String(mode||'').toUpperCase();if(/EVENT|イベント|LEAGUE|リーグ/.test(value))return '#EF5350';if(/PRIVATE|プライベート/.test(value))return '#9C6ADE';if(/FEST|フェス|TRICOLOR|トリカラ/.test(value))return '#FFCC99';if(/X_MATCH|Xマッチ/.test(value))return '#009688';if(/BANKARA|バンカラ/.test(value))return '#FF9800';if(/REGULAR|レギュラー|TURF_WAR|ナワバリ/.test(value))return '#9CCC3B';return '#8b95a5';}
 function searchable(r){let value=searchCache.get(r);if(value!==undefined)return value;const s=r.summary||{};value=normalizeText([r.searchText,s.stage,s.mode,s.rule,s.weapon,s.playerName,r.playedAt].join(' '));searchCache.set(r,value);return value;}
 export function filterBattles(records,filter){
  let list=records;
