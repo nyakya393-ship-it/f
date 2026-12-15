@@ -5,9 +5,12 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const img=o=>o?.image?.url||o?.thumbnailImage?.url||o?.originalImage?.url||o?.url||'';
 const list=v=>Array.isArray(v)?v.filter(Boolean):v?[v]:[];
 
-function playerNameHTML(p){
- const titles=list(p.byname);
- return `${titles.length?`<div class="player-titles">${titles.map(t=>`<span>${esc(typeof t==='string'?t:t.name||'')}</span>`).join('')}</div>`:''}<h1 class="player-detail-name">${esc(p.name||'')}</h1>`;
+function nameplateHTML(p){
+ const plate=p.nameplate||{},background=plate.background||{},backgroundUrl=background.image?.url,badges=plate.badges||[];
+ const titles=list(p.byname).map(t=>typeof t==='string'?t:t?.name||'').filter(Boolean);
+ const color=background.textColor;
+ const textColor=color&&[color.r,color.g,color.b].every(Number.isFinite)?`rgba(${Math.round(color.r*255)},${Math.round(color.g*255)},${Math.round(color.b*255)},${Number.isFinite(color.a)?color.a:1})`:'#fff';
+ return `<div class="nameplate-preview">${backgroundUrl?`<img class="nameplate-bg" data-load-priority="0" src="${esc(backgroundUrl)}" alt="">`:''}<div class="nameplate-content" style="color:${textColor}">${titles.length?`<div class="nameplate-titles">${titles.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}<b class="nameplate-player-name">${esc(p.name||'')}</b>${p.nameId!==undefined&&p.nameId!==null&&p.nameId!==''?`<small class="nameplate-player-number">#${esc(p.nameId)}</small>`:''}</div><div class="nameplate-badges">${badges.map(b=>img(b)?`<img data-load-priority="0" src="${esc(img(b))}" alt="">`:'').join('')}</div></div>`;
 }
 function nameplateHTML(p){
  const nameplate=p.nameplate?.background?.image?.url,badges=p.nameplate?.badges||[];
@@ -44,7 +47,7 @@ function makePanelHTML(info){
  const weapons=battle?[p.weapon]:list(info.weapons?.length?info.weapons:member.weapons);
  const specials=battle?[p.weapon?.specialWeapon||p.weapon?.special||p.specialWeapon]:list(info.specials?.length?info.specials:member.specialWeapon);
  const weaponHTML=`<section class="detail-section"><h3>ブキ</h3>${weaponRows(weapons,1)}${battle&&p.weapon?.subWeapon?`<div class="player-row">${img(p.weapon.subWeapon)?`<img data-load-priority="1" src="${esc(img(p.weapon.subWeapon))}" alt="">`:''}<b>${esc(p.weapon.subWeapon.name||'')}</b></div>`:''}${specials.some(s=>s?.name||img(s))?`<div class="player-specials">${specialIcons(specials,true)}</div>`:''}</section>`;
- return `<button class="icon-button player-panel-close" data-close-player aria-label="プレイヤー詳細を閉じる"><span class="material-symbols-rounded">close</span></button><div style="clear:both"></div>${nameplateHTML(p)}<div class="eyebrow" style="margin-top:18px">PLAYER</div>${playerNameHTML(p)}${battle?`<section class="detail-section"><h3>ギア</h3>${gearHTML(p)||'—'}</section>`:''}${weaponHTML}${battle?battleStats(p):salmonStats(member)}`;
+ return `<button class="icon-button player-panel-close" data-close-player aria-label="プレイヤー詳細を閉じる"><span class="material-symbols-rounded">close</span></button><div style="clear:both"></div>${nameplateHTML(p)}<div class="eyebrow" style="margin-top:18px">PLAYER</div>${battle?`<section class="detail-section"><h3>ギア</h3>${gearHTML(p)||'—'}</section>`:''}${weaponHTML}${battle?battleStats(p):salmonStats(member)}`;
 }
 function trimPlayerCache(){
  // Evict least-recently-used entries only when the browser exposes heap pressure.
