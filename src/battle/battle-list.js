@@ -7,7 +7,7 @@ export function filterBattles(records,filter){
  let list=records;
  if(filter.from)list=list.filter(r=>r.playedAt&&r.playedAt.slice(0,10)>=filter.from);
  if(filter.to)list=list.filter(r=>r.playedAt&&r.playedAt.slice(0,10)<=filter.to);
- for(const [key,field] of [['mode','mode'],['rule','rule'],['stage','stage'],['weapon','weapon'],['result','result']])if(filter[key]?.length)list=list.filter(r=>filter[key].some(v=>key==='mode'&&v==='イベントマッチ'?/^イベントマッチ(?:・|（|\\(|$)/.test(String(r.summary?.mode||'')):String(r.summary?.[field]||'')===v||field==='weapon'&&searchable(r).includes(normalizeText(v))));
+ for(const [key,field] of [['mode','mode'],['rule','rule'],['stage','stage'],['weapon','weapon'],['result','result']])if(filter[key]?.length)list=list.filter(r=>filter[key].some(v=>key==='mode'&&v==='イベントマッチ'?/^イベントマッチ(?:・|（|\(|$)/.test(String(r.summary?.mode||'')):String(r.summary?.[field]||'')===v||field==='weapon'&&searchable(r).includes(normalizeText(v))));
  if(filter.query){const terms=normalizeText(filter.query).split(/\s+/).filter(Boolean);list=list.filter(r=>{const s=searchable(r);return terms.every(t=>s.includes(t));});}
  if(filter.sort==='old')list=[...list].sort((a,b)=>{const x=Date.parse(a.playedAt)||0,y=Date.parse(b.playedAt)||0;if(!x)return 1;if(!y)return -1;return x-y;});
  return list;
