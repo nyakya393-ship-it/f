@@ -1,6 +1,7 @@
 import {normalizeText} from '../import/json-parser.js';
 const searchCache=new WeakMap();
 const color=c=>c?`rgba(${Math.round((c.r||0)*255)},${Math.round((c.g||0)*255)},${Math.round((c.b||0)*255)},${c.a??1})`:'#aab0ba';
+function modeAccent(mode){const value=String(mode||'').toUpperCase();if(/FEST|フェス|TRICOLOR|トリカラ/.test(value))return '#d2a52d';if(/EVENT|イベント|LEAGUE|リーグ/.test(value))return '#d66b9a';if(/X_MATCH|Xマッチ/.test(value))return '#9272d5';if(/CHALLENGE|チャレンジ/.test(value))return '#df8d42';if(/OPEN|オープン|BANKARA|バンカラ/.test(value))return '#4b91d1';if(/REGULAR|レギュラー|TURF_WAR|ナワバリ/.test(value))return '#2ba895';return '#8b95a5';}
 function searchable(r){let value=searchCache.get(r);if(value!==undefined)return value;const s=r.summary||{};value=normalizeText([r.searchText,s.stage,s.mode,s.rule,s.weapon,s.playerName,r.playedAt].join(' '));searchCache.set(r,value);return value;}
 export function filterBattles(records,filter){
  let list=records;
@@ -15,6 +16,6 @@ export function battleCard(r){
  const s=r.summary||{},inks=s.ink||[],scoreTotal=inks.reduce((n,x)=>n+(Number(x.score)||0),0),ruleName=String(s.rule||''),turfWar=inks.length===2&&(/ナワバリ|TURF_WAR/i.test(ruleName)||/TURF_WAR/i.test(String(s.ruleId||''))),ratios=inks.map(i=>i.ratio==null?null:Number(i.ratio)),ratioSum=ratios.reduce((n,v)=>n+(Number.isFinite(v)?v:0),0),normalized=turfWar&&ratios.every(v=>v!==null&&Number.isFinite(v))&&ratioSum>0?ratios.map(v=>v/ratioSum):ratios;
  const bar=inks.map((i,index)=>{const ratio=normalized[index],width=ratio!=null?ratio*100:scoreTotal?Number(i.score||0)/scoreTotal*100:100/(inks.length||1);return `<span style="width:${Math.max(0,width)}%;background:${color(i.color)}"></span>`;}).join('');
  const result=s.result||'';
- return `<article class="card record-card" data-record="${r.id}"><div class="record-meta"><span>${s.playedAt?new Date(s.playedAt).toLocaleString('ja-JP'):'日時不明'}</span><span class="result ${result==='WIN'?'win':result==='LOSE'?'lose':''}">${result==='WIN'?'WIN':result==='LOSE'?'LOSE':result||'—'}</span></div><div class="record-title">${esc(s.mode||'バトル')} <span class="muted">/</span> ${esc(s.rule||'')}</div><div class="ink-bar">${bar}</div></article>`;
+ return `<article class="card record-card" style="--mode-accent:${modeAccent(s.mode)}" data-record="${r.id}"><div class="record-meta"><span>${s.playedAt?new Date(s.playedAt).toLocaleString('ja-JP'):'日時不明'}</span><span class="result ${result==='WIN'?'win':result==='LOSE'?'lose':''}">${result==='WIN'?'WIN':result==='LOSE'?'LOSE':result||'—'}</span></div><div class="record-title">${esc(s.mode||'バトル')} <span class="muted">/</span> ${esc(s.rule||'')}</div><div class="ink-bar">${bar}</div></article>`;
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
