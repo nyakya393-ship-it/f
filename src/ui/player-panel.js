@@ -12,11 +12,6 @@ function nameplateHTML(p){
  const textColor=color&&[color.r,color.g,color.b].every(Number.isFinite)?`rgba(${Math.round(color.r*255)},${Math.round(color.g*255)},${Math.round(color.b*255)},${Number.isFinite(color.a)?color.a:1})`:'#fff';
  return `<div class="nameplate-preview">${backgroundUrl?`<img class="nameplate-bg" data-load-priority="0" src="${esc(backgroundUrl)}" alt="">`:''}<div class="nameplate-content" style="color:${textColor}">${titles.length?`<div class="nameplate-titles">${titles.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}<b class="nameplate-player-name">${esc(p.name||'')}</b>${p.nameId!==undefined&&p.nameId!==null&&p.nameId!==''?`<small class="nameplate-player-number">#${esc(p.nameId)}</small>`:''}</div><div class="nameplate-badges">${badges.map(b=>img(b)?`<img data-load-priority="0" src="${esc(img(b))}" alt="">`:'').join('')}</div></div>`;
 }
-function nameplateHTML(p){
- const nameplate=p.nameplate?.background?.image?.url,badges=p.nameplate?.badges||[];
- if(!nameplate&&!badges.length)return '';
- return `<div class="nameplate-preview">${nameplate?`<img class="nameplate-bg" data-load-priority="0" src="${esc(nameplate)}" alt="">`:''}${badges.map(b=>img(b)?`<img data-load-priority="0" src="${esc(img(b))}" alt="">`:'').join('')}</div>`;
-}
 function gearHTML(p){
  const gear=[p.headGear,p.clothingGear,p.shoesGear].filter(Boolean);
  return gear.map(g=>`<div class="gear-detail"><div class="boss-item">${img(g)?`<img data-load-priority="3" src="${esc(img(g))}" alt="">`:''}<b>${esc(g.name||'')}</b></div><div class="gear-powers">${[g.primaryGearPower,...(g.additionalGearPowers||[])].filter(Boolean).map(power=>`<span title="${esc(power.name)}"><img data-load-priority="3" src="${esc(img(power))}" alt="">${esc(power.name)}</span>`).join('')}</div></div>`).join('');
