@@ -1,4 +1,4 @@
 Horagai Bay Viewer
-Version: 2.1.2
+Version: 2.1.4
 Build: 2026-12-16
-Status: Analysis 3.0 data accuracy and metrics
+Status: Analysis 3.0 data and notification refinements

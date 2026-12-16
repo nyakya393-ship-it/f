@@ -107,3 +107,13 @@
 .v3-sub-tabs{margin:0 0 14px;position:sticky;top:66px;z-index:10;background:var(--bg);padding:7px 0;}
 .v3-sub-tabs button{flex:1;min-width:0;}
 @media(max-width:760px){.v3-sub-tabs{top:58px;margin:0 -2px 12px;padding:7px 2px;background:var(--bg);}}
+
+/* Analysis 3.0 notification queue and popup backdrop */
+.v3-queue-details{margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:12px}
+.v3-queue-details summary{cursor:pointer;font-size:12px;font-weight:700}
+.v3-queue-list{display:grid;gap:6px;margin-top:8px}
+.v3-queue-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px;border-radius:9px;background:var(--bg)}
+.v3-queue-row b,.v3-queue-row small{display:block;overflow-wrap:anywhere}
+.v3-queue-row b{font-size:12px}.v3-queue-row small{font-size:10px;color:var(--muted);margin-top:2px}
+.v3-popup-backdrop{position:fixed;inset:0;z-index:159;background:transparent;display:flex;justify-content:center;align-items:flex-start;padding:14px;pointer-events:auto}
+.v3-popup-backdrop .v3-popup{position:relative;top:0;left:auto;transform:none;width:min(520px,100%);margin:0}
