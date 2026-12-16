@@ -1,4 +1,5 @@
 import {DB_VERSION} from './schema.js';
+import {parseRecord} from '../import/json-parser.js';
 const DB_NAME='horagai-bay-viewer';
 let dbPromise;
 export function openDB(){if(dbPromise)return dbPromise;dbPromise=new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains('records')){const s=db.createObjectStore('records',{keyPath:'id'});s.createIndex('type','type');s.createIndex('playedAt','playedAt');s.createIndex('hash','hash',{unique:false});}if(!db.objectStoreNames.contains('staging'))db.createObjectStore('staging',{keyPath:'id'});if(!db.objectStoreNames.contains('imports'))db.createObjectStore('imports',{keyPath:'id'});if(!db.objectStoreNames.contains('importProgress'))db.createObjectStore('importProgress',{keyPath:'id'});if(!db.objectStoreNames.contains('trash'))db.createObjectStore('trash',{keyPath:'id'});if(!db.objectStoreNames.contains('images'))db.createObjectStore('images',{keyPath:'url'});if(!db.objectStoreNames.contains('meta'))db.createObjectStore('meta',{keyPath:'key'});
@@ -8,6 +9,30 @@ if(!db.objectStoreNames.contains('recordIndex')){
  const records=req.transaction.objectStore('records');
  const cursor=records.openCursor();
  cursor.onsuccess=()=>{const item=cursor.result;if(!item)return;const r=item.value;indexStore.put({id:r.id,type:r.type,summary:r.summary,playedAt:r.playedAt,searchText:r.searchText||'',hash:r.hash,rawBytes:(r.raw?.length||0)*2});item.continue();};
+}
+if(event.oldVersion<5){
+ const transaction=req.transaction;
+ const refreshSalmon=(storeName,updateIndex)=>{
+  const store=transaction.objectStore(storeName),cursor=store.openCursor();
+  cursor.onsuccess=()=>{
+   const item=cursor.result;if(!item)return;
+   const record=item.value;
+   if(record.type==='salmon'&&typeof record.raw==='string'){
+    try{
+     const parsed=parseRecord(record.raw,record.sourcePath||'');
+     if(parsed.type==='salmon'){
+      record.summary=parsed.summary;
+      record.searchText=parsed.searchText;
+      item.update(record);
+      if(updateIndex)transaction.objectStore('recordIndex').put({id:record.id,type:record.type,summary:record.summary,playedAt:record.playedAt,searchText:record.searchText||'',hash:record.hash,rawBytes:(record.raw?.length||0)*2});
+     }
+    }catch(error){console.warn('サーモンラン分析データの更新をスキップしました',error);}
+   }
+   item.continue();
+  };
+ };
+ refreshSalmon('records',true);
+ refreshSalmon('trash',false);
 }};req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>{db.close();dbPromise=null;};resolve(db);};req.onerror=()=>reject(req.error);});return dbPromise;}
 export async function tx(storeNames,mode,fn){const db=await openDB();return new Promise((resolve,reject)=>{const t=db.transaction(storeNames,mode);let result;try{result=fn(t);}catch(e){t.abort();reject(e);return;}t.oncomplete=()=>resolve(result);t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||new Error('transaction aborted'));});}
 export async function put(store,value){return tx([store],'readwrite',t=>t.objectStore(store).put(value));}
