@@ -149,3 +149,24 @@ export async function getRecordsPage(afterId=null,limit=100){
   transaction.onabort=()=>reject(transaction.error||new Error('記録の読み込みに失敗しました'));
  });
 }
+
+export async function getCloudRecordSummary(){
+ const db=await openDB();
+ return new Promise((resolve,reject)=>{
+  const result={battles:0,salmon:0,total:0,sizeBytes:0};
+  const transaction=db.transaction('recordIndex'),cursor=transaction.objectStore('recordIndex').openCursor();
+  cursor.onsuccess=()=>{
+   const item=cursor.result;if(!item)return;
+   const record=item.value;
+   if(record.type==='battle'||record.type==='salmon'){
+    result[record.type==='battle'?'battles':'salmon']++;
+    result.total++;
+    result.sizeBytes+=Number(record.rawBytes)||0;
+   }
+   item.continue();
+  };
+  cursor.onerror=()=>reject(cursor.error);
+  transaction.oncomplete=()=>resolve(result);
+  transaction.onerror=()=>reject(transaction.error);
+ });
+}
