@@ -33,6 +33,8 @@ export function registerAutoSync(){
  registered=true;
  window.addEventListener('online',()=>schedule('online'));
  window.addEventListener('cloud-migration-completed',()=>{lastAttempt=0;schedule('migration');});
+ window.addEventListener('cloud-settings-changed',()=>schedule('settings'));
+ window.addEventListener('records-updated',event=>{if(event.detail?.source==='import')schedule('local-records');});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')schedule('visible');});
  schedule('startup');
  onAuthStateChange((_event,session)=>{
