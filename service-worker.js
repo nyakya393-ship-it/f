@@ -1,4 +1,4 @@
-const CACHE='horagai-bay-viewer-v85';
+const CACHE='horagai-bay-viewer-v86';
 const CORE=[
   './','./index.html','./manifest.json','./VERSION.txt','./assets/icons/icon.svg','./styles/base.css','./styles/layout.css','./styles/components.css','./styles/screens.css','./src/core/app.js',
   './src/analysis/all-rankings.js?v=1.2.1',
