@@ -127,3 +127,7 @@
 
 /* Analysis 3.0 notification settings subtabs */
 .v3-settings-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:4px 0 12px}.v3-settings-tabs .button{min-width:0;padding:9px 6px;font-size:11px}.v3-settings-form>h3{margin-top:12px}.v3-setting-toggle span{flex:1}@media(max-width:420px){.v3-settings-tabs{gap:4px}.v3-settings-tabs .button{font-size:10px;padding:8px 3px}}
+
+
+/* Analysis 3.0 trend graph controls */
+.v3-trend-series{margin:10px 0}.v3-trend-series summary{cursor:pointer;font-weight:600;padding:8px 0}.v3-trend-series-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;padding:10px 0}.v3-trend-metric-choice{display:flex;align-items:center;gap:6px;font-size:13px}.v3-chart-controls{display:flex;flex-wrap:wrap;gap:10px}.v3-chart-controls label{min-width:130px;flex:1}
