@@ -1,6 +1,6 @@
-const CACHE='horagai-bay-viewer-v87';
+const CACHE='horagai-bay-viewer-v88';
 const CORE=[
-  './','./index.html','./manifest.json','./VERSION.txt','./assets/icons/icon.svg','./styles/base.css','./styles/layout.css','./styles/components.css','./styles/screens.css','./src/core/app.js',
+  './','./index.html','./manifest.json','./VERSION.txt','./assets/icons/icon.svg','./assets/icons/icon-192.png','./assets/icons/icon-512.png','./styles/base.css','./styles/layout.css','./styles/components.css','./styles/screens.css','./src/core/app.js',
   './src/analysis/all-rankings.js?v=1.2.2',
   './src/analysis/battle-analysis.js?v=1.2.0','./src/core/router.js','./src/core/settings.js','./src/core/state.js','./src/database/database.js','./src/database/schema.js','./src/database/storage.js','./src/battle/battle-list.js','./src/salmon/salmon-list.js','./src/import/json-parser.js','./src/images/image-cache.js','./src/images/image-loader.js','./src/ui/modal.js','./src/ui/navigation.js','./src/ui/toast.js'
 ];
