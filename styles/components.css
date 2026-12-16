@@ -145,3 +145,8 @@
 .v3-stat-grid>div{min-width:0}.v3-stat-grid>div p{margin:5px 0 0;font-size:.9em}
 
 .v3-rank-sample{display:inline-block;margin-left:5px;padding:2px 5px;border-radius:5px;background:var(--surface-2);color:var(--muted);font-size:9px;font-style:normal;font-weight:700}.v3-rank-position{font-variant-numeric:tabular-nums}.v3-rank-breakdown{display:grid;gap:0}.v3-rank-breakdown-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 3px;border-bottom:1px solid var(--line);font-size:11px}.v3-rank-breakdown-row small{color:var(--muted)}@media(max-width:480px){.v3-rank-breakdown-row{grid-template-columns:minmax(0,1fr) auto}.v3-rank-breakdown-row small{grid-column:1/-1}}
+
+/* Analysis 3.0 streak chart isolation: one canvas per panel, fixed-height clipping */
+.v3-chart-wrap{height:260px;min-height:260px;max-height:260px;overflow:hidden;contain:layout paint;}
+.v3-chart-wrap canvas{display:block!important;width:100%!important;height:100%!important;max-height:100%!important;}
+.v3-chart-wrap canvas[hidden]{display:none!important;}
