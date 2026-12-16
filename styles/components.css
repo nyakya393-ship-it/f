@@ -117,3 +117,6 @@
 .v3-queue-row b{font-size:12px}.v3-queue-row small{font-size:10px;color:var(--muted);margin-top:2px}
 .v3-popup-backdrop{position:fixed;inset:0;z-index:159;background:transparent;display:flex;justify-content:center;align-items:flex-start;padding:14px;pointer-events:auto}
 .v3-popup-backdrop .v3-popup{position:relative;top:0;left:auto;transform:none;width:min(520px,100%);margin:0}
+
+/* Analysis 3.0 combined overview and complete streak history */
+.v3-overall-summary{margin:0 0 16px}.v3-overall-summary>.analysis-section-head{margin-bottom:10px}.v3-overall-summary .v3-overview-grid{margin-bottom:0}.v3-overview-card span{display:block;margin-top:5px;font-size:11px;color:var(--muted)}.v3-history-expand{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px}.v3-history-expand summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--muted)}.v3-history-expand .v3-streak-list{margin-top:9px}
