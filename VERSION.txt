@@ -1,4 +1,4 @@
 Horagai Bay Viewer
-Version: 2.1.0
+Version: 2.1.1
 Build: 2026-12-16
-Status: Analysis 3.0 implementation
+Status: Analysis 3.0 tab structure
