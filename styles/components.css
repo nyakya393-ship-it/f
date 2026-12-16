@@ -61,7 +61,7 @@
 .analysis-range-select{width:auto;min-width:104px;max-width:130px;padding:9px 8px;font-size:12px}
 .analysis-export-button{width:38px;height:38px;padding:0;flex:none}
 .analysis-export-button .material-symbols-rounded{font-size:20px}
-.analysis-period-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:-12px}
+.analysis-ranking-toolbar{margin:10px 0 8px}.analysis-period-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
 .analysis-custom-range{margin:8px 0 0}
 @media(max-width:760px){
   .all-ranking-index{top:58px;margin:8px -2px}
@@ -72,7 +72,8 @@
   .analysis-range-select{min-width:92px;max-width:104px;padding:8px 6px;font-size:11px}
   .analysis-top-toolbar .button{padding:8px 9px;font-size:11px;gap:4px}
   .analysis-export-button{width:34px;height:34px;padding:0}
-  .analysis-period-meta{margin-top:-12px}
+  .analysis-ranking-toolbar{margin:10px 0 8px}
+  .analysis-period-meta{margin-top:8px}
   .ranking-card{gap:8px;padding:10px}
   .ranking-card-value{min-width:68px;padding-left:8px}
   .ranking-card-value strong{font-size:18px}
