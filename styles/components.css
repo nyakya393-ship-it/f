@@ -131,3 +131,7 @@
 
 /* Analysis 3.0 trend graph controls */
 .v3-trend-series{margin:10px 0}.v3-trend-series summary{cursor:pointer;font-weight:600;padding:8px 0}.v3-trend-series-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;padding:10px 0}.v3-trend-metric-choice{display:flex;align-items:center;gap:6px;font-size:13px}.v3-chart-controls{display:flex;flex-wrap:wrap;gap:10px}.v3-chart-controls label{min-width:130px;flex:1}
+
+
+/* Analysis 3.0 streak chart tabs */
+.v3-streak-chart-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.v3-streak-chart-tabs button{border:1px solid var(--border-color,rgba(128,128,128,.3));background:transparent;color:inherit;border-radius:999px;padding:7px 11px;font:inherit;font-size:12px;cursor:pointer}.v3-streak-chart-tabs button.active{background:var(--accent-color,rgba(128,128,128,.18));border-color:var(--accent-color,rgba(128,128,128,.4));font-weight:700}.v3-chart-wrap canvas[hidden]{display:none}
