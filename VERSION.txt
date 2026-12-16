@@ -1,4 +1,4 @@
 Horagai Bay Viewer
-Version: 2.5.3
+Version: 2.5.4
 Build: 2026-12-16
-Status: Analysis 3.0 notifications now cover boss/enemy changes, strength and weakness ranking changes, streak transitions, and Escape popup dismissal
+Status: Analysis 3.0 notification audit: boss/enemy coverage, strength/weakness rank position changes, streak transitions, Escape popup dismissal
