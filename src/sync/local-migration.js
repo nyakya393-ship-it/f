@@ -39,7 +39,7 @@ export async function migrateLocalRecords({onProgress=()=>{},confirm=false}={}){
  let saved=await get('meta',key);
  let status=saved?.value;
  if(status?.state==='completed')return {uploaded:status.uploaded,total:status.total,alreadyCompleted:true};
- if(!status||status.total!==summary.total||status.state==='paused'){
+ if(!status||status.total!==summary.total||status.reason==='local-data-changed'){
   status={state:'uploading',total:summary.total,uploaded:0,lastId:null,startedAt:new Date().toISOString()};
   await put('meta',{key,value:status});
  }
