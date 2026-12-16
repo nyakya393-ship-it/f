@@ -425,7 +425,61 @@ function bindCenter(){
   openCenter(centerTab,centerSettingsTab);
  };
 }function downloadJSON(data,name){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);}
-function restoreJSON(kind){const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=async()=>{const f=input.files?.[0];if(!f)return;try{const data=JSON.parse(await f.text()),hasSettings=kind!=='history'&&!!data.settings,hasHistory=kind!=='settings'&&Array.isArray(data.history);if(!hasSettings&&!hasHistory){alert('選択した種類のデータがバックアップに含まれていません。');return;}const names=[hasSettings?'通知設定':'',hasHistory?'通知履歴':''].filter(Boolean).join('と');if(!confirm(names+'をバックアップの内容で置き換えます。現在の'+names+'は上書きされます。続けますか？'))return;if(hasSettings)saveSettings({...defaultSettings(),...data.settings});if(hasHistory)saveHistory(data.history);openCenter('history');}catch{alert('バックアップファイルを読み込めませんでした。');}};input.click();}
+function restoreJSON(kind){
+ const input=document.createElement('input');
+ input.type='file';
+ input.accept='.json,application/json';
+ input.onchange=async()=>{
+  const file=input.files?.[0];
+  if(!file)return;
+  try{
+   const data=JSON.parse(await file.text());
+   const isObject=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+   if(!isObject(data))throw new Error('バックアップの形式が正しくありません。');
+   const hasSettings=isObject(data.settings);
+   const hasHistory=Array.isArray(data.history)&&data.history.every(item=>
+    isObject(item)&&typeof item.id==='string'&&item.id.length>0&&
+    Number.isInteger(Number(item.type))&&Number(item.type)>=0&&Number(item.type)<10&&
+    typeof item.target==='string'&&typeof item.title==='string'&&typeof item.message==='string'&&
+    ['high','medium','low'].includes(item.priority)&&finite(item.createdAt)&&finite(item.updatedAt)&&
+    typeof item.read==='boolean'&&(item.count===undefined||finite(item.count))
+   );
+   const includeSettings=kind==='settings'||kind==='both';
+   const includeHistory=kind==='history'||kind==='both';
+   if(!includeSettings&&!includeHistory)throw new Error('復元対象が正しくありません。');
+   if((includeSettings&&!hasSettings)||(includeHistory&&!hasHistory)){
+    const expected=kind==='both'?'通知設定と通知履歴':kind==='settings'?'通知設定':'通知履歴';
+    alert('選択したバックアップに'+expected+'の有効なデータがそろっていません。既存データは変更していません。');
+    return;
+   }
+   const names=[includeSettings?'通知設定':'',includeHistory?'通知履歴':''].filter(Boolean).join('と');
+   if(!confirm(names+'をバックアップの内容で置き換えます。現在の'+names+'は上書きされます。続けますか？'))return;
+   const oldSettings=localStorage.getItem(SETTINGS_KEY),oldHistory=localStorage.getItem(HISTORY_KEY);
+   const base=defaultSettings(),raw=data.settings||{};
+   const normalizedSettings={
+    ...base,...raw,
+    types:{...base.types,...raw.types},
+    priorities:{...base.priorities,...raw.priorities},
+    popup:{...base.popup,...raw.popup},
+    soundPriority:{...base.soundPriority,...raw.soundPriority},
+    filters:{...base.filters,...raw.filters}
+   };
+   let ok=true;
+   if(includeSettings)ok=write(SETTINGS_KEY,normalizedSettings);
+   if(ok&&includeHistory)ok=write(HISTORY_KEY,data.history);
+   if(!ok){
+    try{if(includeSettings){if(oldSettings===null)localStorage.removeItem(SETTINGS_KEY);else localStorage.setItem(SETTINGS_KEY,oldSettings);}}catch{}
+    try{if(includeHistory){if(oldHistory===null)localStorage.removeItem(HISTORY_KEY);else localStorage.setItem(HISTORY_KEY,oldHistory);}}catch{}
+    alert('保存領域が不足しているため復元できませんでした。既存データの復元を試みました。空き容量を確保してから再度お試しください。');
+    return;
+   }
+   openCenter('history');
+  }catch(error){
+   alert(error?.message||'バックアップファイルを読み込めませんでした。');
+  }
+ };
+ input.click();
+}
 function detailCompare(x,b,s){
  const records=x.type==='battle'?b:x.type==='salmon'?s:[...(b||[]),...(s||[])];
  const dimensionValue=(r)=>{
