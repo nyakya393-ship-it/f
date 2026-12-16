@@ -58,19 +58,50 @@ function streakPanel(records,type){
  const recent=all.slice(0,12),older=all.slice(12);
  return '<section class="card analysis-section v3-section"><div class="analysis-section-head"><div><h2>'+label+'</h2><p class="muted">対象記録 '+records.length+'件 ・ 有効な結果のみで判定</p></div></div><div class="v3-stat-grid"><div><small>現在</small><b>'+currentLabel+' '+(current?.count||0)+'</b></div><div><small>最大連勝・成功</small><b>'+win.count+'件</b><small>'+esc(win.end?.toLocaleDateString('ja-JP')||'達成記録なし')+'</small></div><div><small>最大連敗・失敗</small><b>'+loss.count+'件</b><small>'+esc(loss.end?.toLocaleDateString('ja-JP')||'達成記録なし')+'</small></div><div><small>平均継続</small><b>'+num(avgLen)+'件</b><small>連続記録 '+groups.length+'回</small></div></div><div class="v3-streak-chart-tabs" role="tablist" aria-label="連続記録グラフ"><button type="button" class="active" data-v3-action="streak-chart-tab" data-v3-type="'+type+'" data-v3-chart="progress">試合・バイトごとの推移</button><button type="button" data-v3-action="streak-chart-tab" data-v3-type="'+type+'" data-v3-chart="distribution">連続数の分布</button><button type="button" data-v3-action="streak-chart-tab" data-v3-type="'+type+'" data-v3-chart="period">期間ごとの比較</button><button type="button" data-v3-action="streak-chart-tab" data-v3-type="'+type+'" data-v3-chart="maximum">最大記録の推移</button></div><div class="v3-chart-wrap"><canvas id="v3-streak-'+type+'-progress"></canvas><canvas id="v3-streak-'+type+'-distribution" hidden></canvas><canvas id="v3-streak-'+type+'-period" hidden></canvas><canvas id="v3-streak-'+type+'-maximum" hidden></canvas></div><h3 class="v3-subtitle">連続記録の履歴（新しい順）</h3><div class="v3-streak-list">'+(makeRows(recent)||'<p class="muted">連続記録はありません。</p>')+'</div>'+(older.length?'<details class="v3-history-expand"><summary>過去の連続記録をすべて表示（残り'+older.length+'件）</summary><div class="v3-streak-list">'+makeRows(older,12)+'</div></details>':'')+'</section>';
 }
-function heatData(records,type){const cells=Array.from({length:7},()=>Array.from({length:6},()=>[]));for(const r of records){const d=dateOf(r);if(!d)continue;cells[d.getDay()][bands.indexOf(timeBand(d))].push(r);}return cells;}
-function heatPanel(records,type){const cells=heatData(records,type),rows=cells.map((row,day)=>'<tr><th>'+weekdays[day]+'</th>'+row.map((items,band)=>{const v=type==='battle'?rate(items,'battle'):rate(items,'salmon');const label=items.length?(type==='battle'?percent(v):percent(v)):'—';const opacity=items.length?Math.max(.12,Math.min(.85,(v||0)/100)):.05;return '<td><button class="v3-heat-cell" data-v3-heat="'+day+','+band+'" data-v3-type="'+type+'" style="--heat:'+opacity+'"><b>'+label+'</b><small>'+items.length+'件</small></button></td>';}).join('')+'</tr>').join('');return '<section class="card analysis-section v3-section"><div class="analysis-section-head"><div><h2>曜日・時間帯分析</h2><p class="muted">曜日×時間帯のヒートマップ。セルを選ぶと記録を確認できます。</p></div></div><div class="v3-heat-scroll"><table class="v3-heat"><thead><tr><th>曜日</th>'+bands.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div></section>';}
+function weekdayDateOf(r){
+ const timed=dateOf(r);if(timed)return timed;
+ const s=r?.summary||{},raw=s.playedDate||s.date||r?.playedDate||r?.date||s.playedAt||r?.playedAt;
+ if(typeof raw!=='string'||!/^\\d{4}-\\d{2}-\\d{2}$/.test(raw))return null;
+ const d=new Date(raw+'T00:00:00');return Number.isFinite(d.getTime())?d:null;
+}
+function hasTimeOf(r){
+ const s=r?.summary||{},raw=s.playedAt||r?.playedAt;
+ if(typeof raw==='number')return finite(raw);
+ return typeof raw==='string'&&/^\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}/.test(raw);
+}
+function heatData(records,type){
+ const cells=Array.from({length:7},()=>Array.from({length:6},()=>[])),weekdaysData=Array.from({length:7},()=>[]),timebands=Array.from({length:6},()=>[]),untimed=[];
+ for(const r of records){
+  const d=weekdayDateOf(r);if(!d)continue;
+  weekdaysData[d.getDay()].push(r);
+  if(!hasTimeOf(r)){untimed.push(r);continue;}
+  const t=dateOf(r);if(!t)continue;
+  const band=bands.indexOf(timeBand(t));if(band<0)continue;
+  cells[d.getDay()][band].push(r);timebands[band].push(r);
+ }
+ return {cells,weekdays:weekdaysData,timebands,untimed};
+}
+function heatPanel(records,type){
+ const data=heatData(records,type),cells=data.cells;
+ const cell=(items,day,band)=>{const v=rate(items,type),opacity=items.length?Math.max(.12,Math.min(.85,(v??0)/100)):.05;return '<td><button class="v3-heat-cell" data-v3-heat="'+day+','+band+'" data-v3-type="'+type+'" style="--heat:'+opacity+'"><b>'+(items.length?percent(v):'—')+'</b><small>'+items.length+'件</small></button></td>';};
+ const rows=cells.map((row,day)=>'<tr><th>'+weekdays[day]+'</th>'+row.map((items,band)=>cell(items,day,band)).join('')+'</tr>').join('');
+ const summaries=(items,label,axis)=>'<button class="v3-heat-summary" data-v3-heat="'+(axis==='weekday'?label+',-1':'-1,'+label)+'" data-v3-type="'+type+'"><span>'+esc(axis==='weekday'?weekdays[label]+'曜日':bands[label])+'</span><b>'+percent(rate(items,type))+'</b><small>'+items.length+'件</small></button>';
+ const weekdayCards=data.weekdays.map((items,day)=>summaries(items,day,'weekday')).join('');
+ const timeCards=data.timebands.map((items,band)=>summaries(items,band,'timeband')).join('');
+ const untimed=data.untimed.length?'<p class="muted v3-note">時刻がない記録 '+data.untimed.length+'件は曜日集計に含め、時間帯・ヒートマップからは除外しています。</p>':'';
+ return '<section class="card analysis-section v3-section"><div class="analysis-section-head"><div><h2>曜日・時間帯分析</h2><p class="muted">曜日集計には日付のみの記録も含みます。時間帯とヒートマップは時刻がある記録のみです。</p></div></div><h3 class="v3-subtitle">曜日別</h3><div class="v3-heat-summary-grid">'+weekdayCards+'</div><h3 class="v3-subtitle">時間帯別</h3><div class="v3-heat-summary-grid">'+timeCards+'</div><h3 class="v3-subtitle">曜日 × 時間帯</h3><div class="v3-heat-scroll"><table class="v3-heat"><thead><tr><th>曜日</th>'+bands.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+untimed+'</section>';
+}
 function heatDetail(records,type,day,band){
- const items=heatData(records,type)[day][band],valid=items.filter(r=>type==='battle'?validBattle(r):salmonOutcome(r)!==null),good=valid.filter(r=>type==='battle'?battleOutcome(r)==='WIN':salmonOutcome(r)==='success').length;
+ const data=heatData(records,type),items=day>=0&&band>=0?data.cells[day][band]:day>=0?data.weekdays[day]:data.timebands[band];
+ const valid=items.filter(r=>type==='battle'?validBattle(r):salmonOutcome(r)!==null),good=valid.filter(r=>type==='battle'?battleOutcome(r)==='WIN':salmonOutcome(r)==='success').length,bad=valid.length-good;
  const avgFields=type==='battle'?[['平均K','kills'],['平均D','deaths'],['平均SP','specials']]:[['平均金イクラ','goldEggs'],['平均赤イクラ','powerEggs'],['平均救助','rescues'],['平均デス','deaths'],['平均危険度','danger'],['平均オオモノ撃破','bossDefeats']];
- const stats=avgFields.map(([label,key])=>'<div><small>'+label+'</small><b>'+num(avg(items,key))+'</b></div>').join('');
- const label=type==='battle'?'勝率':'成功率';
- const lines=items.slice().sort((a,b)=>(dateOf(b)?.getTime()||0)-(dateOf(a)?.getTime()||0)).map(r=>{
-  const d=dateOf(r),s=r.summary||{},outcome=type==='battle'?battleOutcome(r):salmonOutcome(r);
-  const extra=type==='battle'?'K '+num(s.kills,0)+' / D '+num(s.deaths,0)+' / SP '+num(s.specials,0):'金 '+num(s.goldEggs,0)+' / 赤 '+num(s.powerEggs,0)+' / 救助 '+num(s.rescues,0)+' / デス '+num(s.deaths,0);
-  return '<div class="v3-history-row"><span>'+esc(d?.toLocaleString('ja-JP')||'日時不明')+'</span><b>'+esc(s.stage||'ステージ不明')+'</b><strong>'+esc(outcome||'対象外')+'</strong><small>'+extra+'</small></div>';
+ const stats='<div><small>記録数</small><b>'+items.length+'件</b></div><div><small>結果あり</small><b>'+valid.length+'件</b></div><div><small>'+(type==='battle'?'勝利':'成功')+'</small><b>'+good+'件</b></div><div><small>'+(type==='battle'?'敗北':'失敗')+'</small><b>'+bad+'件</b></div>'+avgFields.map(([label,key])=>'<div><small>'+label+'</small><b>'+num(avg(items,key))+'</b></div>').join('');
+ const lines=items.slice().sort((a,b)=>(dateOf(b)?.getTime()||weekdayDateOf(b)?.getTime()||0)-(dateOf(a)?.getTime()||weekdayDateOf(a)?.getTime()||0)).map(r=>{
+  const d=weekdayDateOf(r),s=r.summary||{},outcome=type==='battle'?battleOutcome(r):salmonOutcome(r),extra=type==='battle'?'K '+num(s.kills,0)+' / D '+num(s.deaths,0)+' / SP '+num(s.specials,0):'金 '+num(s.goldEggs,0)+' / 赤 '+num(s.powerEggs,0)+' / 救助 '+num(s.rescues,0)+' / デス '+num(s.deaths,0);
+  return '<div class="v3-history-row"><span>'+esc(d?d.toLocaleDateString('ja-JP')+(hasTimeOf(r)?' '+dateOf(r).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}):'（時刻不明）'):'日時不明')+'</span><b>'+esc(s.stage||'ステージ不明')+'</b><strong>'+esc(outcome||'対象外')+'</strong><small>'+extra+'</small></div>';
  }).join('');
- return '<div class="v3-modal-head"><div><h2>'+weekdays[day]+'曜日・'+bands[band]+'</h2><p>'+items.length+'件 ・ '+label+' '+(valid.length?(good/valid.length*100).toFixed(1)+'%':'データなし')+'</p></div><button class="icon-button" data-v3-close>×</button></div><div class="v3-stat-grid">'+stats+'</div><div class="v3-detail-list">'+(lines||'<p class="muted">記録がありません。</p>')+'</div>';
+ const title=day>=0&&band>=0?weekdays[day]+'曜日・'+bands[band]:day>=0?weekdays[day]+'曜日':bands[band]+'時間帯';
+ return '<div class="v3-modal-head"><div><h2>'+title+'</h2><p>'+items.length+'件 ・ '+(type==='battle'?'勝率 ':'成功率 ')+percent(valid.length?good/valid.length*100:null)+'</p></div><button class="icon-button" data-v3-close>×</button></div><div class="v3-stat-grid">'+stats+'</div><div class="v3-detail-list">'+(lines||'<p class="muted">記録がありません。</p>')+'</div>';
 }
 function metricValue(rows,type,key){
  if(key==='rate')return rate(rows,type);
