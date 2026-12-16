@@ -1,4 +1,4 @@
-import {countByIndex,getRecordsPage,get,put} from '../database/database.js';
+import {getCloudRecordSummary,getRecordsPage,get,put} from '../database/database.js';
 import {getSupabaseClient} from '../cloud/supabase-client.js';
 
 const PAGE_SIZE=100;
@@ -14,11 +14,7 @@ async function getUserId(){
 function metaKey(userId){return META_PREFIX+userId;}
 
 export async function getLocalMigrationSummary(){
- const [battles,salmon]=await Promise.all([
-  countByIndex('records','type','battle'),
-  countByIndex('records','type','salmon')
- ]);
- return {battles,salmon,total:battles+salmon};
+ return getCloudRecordSummary();
 }
 
 export async function getMigrationStatus(){
