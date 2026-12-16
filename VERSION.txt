@@ -1,4 +1,4 @@
 Horagai Bay Viewer
-Version: 2.2.0
+Version: 2.3.0
 Build: 2026-12-16
-Status: Analysis 3.0 streak graph views
+Status: Analysis 3.0 weekday and time-band analysis improvements
