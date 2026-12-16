@@ -29,7 +29,7 @@ async function run(reason){
  }
 }
 export function registerAutoSync(){
- if(registered)return;
+ if(registered||!isCloudConfigured())return;
  registered=true;
  window.addEventListener('online',()=>schedule('online'));
  window.addEventListener('cloud-migration-completed',()=>{lastAttempt=0;schedule('migration');});
