@@ -139,3 +139,7 @@
 
 /* Analysis 3.0 weekday and time-band summaries */
 .v3-heat-summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin:8px 0 16px}.v3-heat-summary{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;padding:10px;border:1px solid var(--border-color,rgba(128,128,128,.25));border-radius:10px;background:var(--surface-2,rgba(128,128,128,.06));color:inherit;text-align:left;cursor:pointer}.v3-heat-summary b{font-size:18px}.v3-heat-summary small{opacity:.75}
+
+
+/* Cross-mode comparison details */
+.v3-stat-grid>div{min-width:0}.v3-stat-grid>div p{margin:5px 0 0;font-size:.9em}
