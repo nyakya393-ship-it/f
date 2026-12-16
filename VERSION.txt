@@ -1,4 +1,4 @@
 Horagai Bay Viewer
-Version: 2.1.8
+Version: 2.1.9
 Build: 2026-12-16
 Status: Analysis 3.0 multi-metric trend graphs and range controls
