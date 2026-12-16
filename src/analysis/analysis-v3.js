@@ -436,7 +436,18 @@ function restoreJSON(kind){
    const data=JSON.parse(await file.text());
    const isObject=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
    if(!isObject(data))throw new Error('バックアップの形式が正しくありません。');
-   const hasSettings=isObject(data.settings);
+   const rawSettings=data.settings;
+   const validSettings=()=>{
+    if(!isObject(rawSettings))return false;
+    for(const key of ['enabled','sound','explained','pauseManual'])if(rawSettings[key]!==undefined&&typeof rawSettings[key]!=='boolean')return false;
+    if(rawSettings.pauseUntil!==undefined&&rawSettings.pauseUntil!==null&&!finite(rawSettings.pauseUntil))return false;
+    if(rawSettings.historySort!==undefined&&!['new','old'].includes(rawSettings.historySort))return false;
+    const booleanMaps=['types','popup','soundPriority','filters'];
+    for(const key of booleanMaps)if(rawSettings[key]!==undefined&&(!isObject(rawSettings[key])||!Object.values(rawSettings[key]).every(value=>typeof value==='boolean')))return false;
+    if(rawSettings.priorities!==undefined&&(!isObject(rawSettings.priorities)||!Object.values(rawSettings.priorities).every(value=>['high','medium','low'].includes(value))))return false;
+    return true;
+   };
+   const hasSettings=validSettings();
    const hasHistory=Array.isArray(data.history)&&data.history.every(item=>
     isObject(item)&&typeof item.id==='string'&&item.id.length>0&&
     Number.isInteger(Number(item.type))&&Number(item.type)>=0&&Number(item.type)<10&&
@@ -455,14 +466,14 @@ function restoreJSON(kind){
    const names=[includeSettings?'通知設定':'',includeHistory?'通知履歴':''].filter(Boolean).join('と');
    if(!confirm(names+'をバックアップの内容で置き換えます。現在の'+names+'は上書きされます。続けますか？'))return;
    const oldSettings=localStorage.getItem(SETTINGS_KEY),oldHistory=localStorage.getItem(HISTORY_KEY);
-   const base=defaultSettings(),raw=data.settings||{};
+   const base=defaultSettings(),raw=rawSettings||{};
    const normalizedSettings={
     ...base,...raw,
-    types:{...base.types,...raw.types},
-    priorities:{...base.priorities,...raw.priorities},
-    popup:{...base.popup,...raw.popup},
-    soundPriority:{...base.soundPriority,...raw.soundPriority},
-    filters:{...base.filters,...raw.filters}
+    types:{...base.types,...(isObject(raw.types)?raw.types:{})},
+    priorities:{...base.priorities,...(isObject(raw.priorities)?raw.priorities:{})},
+    popup:{...base.popup,...(isObject(raw.popup)?raw.popup:{})},
+    soundPriority:{...base.soundPriority,...(isObject(raw.soundPriority)?raw.soundPriority:{})},
+    filters:{...base.filters,...(isObject(raw.filters)?raw.filters:{})}
    };
    let ok=true;
    if(includeSettings)ok=write(SETTINGS_KEY,normalizedSettings);
