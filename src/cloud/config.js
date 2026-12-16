@@ -1,7 +1,7 @@
 // Public browser configuration only. Never place a service-role key here.
 export const CLOUD_CONFIG = Object.freeze({
-  supabaseUrl: '',
-  supabasePublishableKey: ''
+  supabaseUrl: 'https://ivnuzxbbpizwrzxrkial.supabase.co',
+  supabasePublishableKey: 'sb_publishable_SIeRfXB8bEOCf3YaetY1iw_0IkHofH3'
 });
 
 export function isCloudConfigured() {
