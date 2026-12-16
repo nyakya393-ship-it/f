@@ -123,3 +123,7 @@
 
 /* Analysis 3.0 trend and ranking controls */
 .v3-chart-controls,.v3-rank-controls{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}.v3-chart-controls label,.v3-rank-controls label,.v3-rank-common label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}.v3-chart-controls .field,.v3-rank-controls .field,.v3-rank-common .field{min-width:125px}.v3-rank-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.v3-rank-head h3{margin:0}.v3-rank-controls{margin:0}.v3-rank-period-note{font-size:11px;margin:6px 0 10px}.v3-rank-common{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:8px 0 16px}.v3-rank-common small{color:var(--muted);font-size:11px;padding-bottom:8px}
+
+
+/* Analysis 3.0 notification settings subtabs */
+.v3-settings-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:4px 0 12px}.v3-settings-tabs .button{min-width:0;padding:9px 6px;font-size:11px}.v3-settings-form>h3{margin-top:12px}.v3-setting-toggle span{flex:1}@media(max-width:420px){.v3-settings-tabs{gap:4px}.v3-settings-tabs .button{font-size:10px;padding:8px 3px}}
