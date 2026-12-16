@@ -43,12 +43,6 @@ export async function migrateLocalRecords({onProgress=()=>{},confirm=false}={}){
   status={state:'uploading',total:summary.total,uploaded:0,lastId:null,startedAt:new Date().toISOString()};
   await put('meta',{key,value:status});
  }
- const {count:remoteCount,error:countError}=await client.from('records')
-  .select('id',{count:'exact',head:true}).eq('user_id',user.id);
- if(countError)throw countError;
- if((remoteCount||0)>0&&status.uploaded===0){
-  throw new Error('クラウドに既存データがあります。安全確認のため初回移行を停止しました。既存データとの照合が必要です。');
- }
  let uploaded=status.uploaded||0,lastId=status.lastId||null;
  onProgress({stage:'クラウドへアップロード中',done:uploaded,total:summary.total});
  try{
@@ -57,7 +51,7 @@ export async function migrateLocalRecords({onProgress=()=>{},confirm=false}={}){
    if(!page.length)break;
    const rows=page.map(record=>({
     user_id:user.id,
-    record_id:String(record.id)+':'+String(record.hash||record.id),
+    record_id:String(record.hash||record.id),
     record_type:record.type,
     content_hash:String(record.hash||record.id),
     summary:record.summary||{},
@@ -67,7 +61,7 @@ export async function migrateLocalRecords({onProgress=()=>{},confirm=false}={}){
     source_path:record.sourcePath||null,
     device_key:'initial-migration'
    }));
-   const {error}=await client.from('records').upsert(rows,{onConflict:'user_id,record_id'});
+   const {error}=await client.from('records').upsert(rows,{onConflict:'user_id,content_hash'});
    if(error)throw error;
    uploaded+=page.length;
    lastId=page[page.length-1].id;
