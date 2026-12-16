@@ -197,12 +197,21 @@ function periodRecords(records,period){
  const valid=rows.filter(r=>type==='battle'?validBattle(r):salmonOutcome(r)!==null);
  const metrics=type==='battle'?[['平均K','kills'],['平均D','deaths'],['平均A','assists'],['平均SP','specials'],['平均塗り','paint']]:[['平均金イクラ','goldEggs'],['平均赤イクラ','powerEggs'],['平均救助','rescues'],['平均デス','deaths'],['平均危険度','danger'],['平均オオモノ撃破','bossDefeats']];
  const stats='<div><small>記録数</small><b>'+rows.length+'件</b></div><div><small>勝率・成功率</small><b>'+percent(rate(rows,type))+'</b></div><div><small>有効結果</small><b>'+valid.length+'件</b></div>'+metrics.map(([label,key])=>'<div><small>'+label+'</small><b>'+num(avg(rows,key))+'</b></div>').join('');
- const breakdownKeys=type==='battle'?[['mode','モード'],['rule','ルール'],['stage','ステージ']]:[['kind','バイトの種類'],['stage','ステージ'],['danger','危険度']];
+ const breakdownKeys=type==='battle'?[['mode','モード'],['rule','ルール'],['stage','ステージ'],['weekday','曜日'],['timeband','時間帯']]:[['kind','バイトの種類'],['stage','ステージ'],['danger','危険度']];
  const breakdown=breakdownKeys.map(([key,label])=>{
-  const groups=new Map();for(const r of rows){const value=r.summary?.[key];if(value===null||value===undefined||value==='')continue;const k=key==='danger'?String(value)+'%':String(value);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);}
+  const groups=new Map();for(const r of rows){const day=weekdayDateOf(r),timed=hasTimeOf(r)?dateOf(r):null;const value=key==='weekday'?(day?weekdays[day.getDay()]+'曜日':null):key==='timeband'?(timed?timeBand(timed):null):r.summary?.[key];if(value===null||value===undefined||value==='')continue;const k=key==='danger'?String(value)+'%':String(value);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);}
   const list=[...groups].sort((a,b)=>b[1].length-a[1].length).map(([k,items])=>'<div class="v3-rank-breakdown-row"><span>'+esc(k)+'</span><b>'+items.length+'件</b><small>'+(type==='battle'?'勝率 ':'成功率 ')+percent(rate(items,type))+'</small></div>').join('');
   return list?'<h3 class="v3-subtitle">'+label+'別</h3><div class="v3-rank-breakdown">'+list+'</div>':'';
  }).join('');
+ const latest=valid.slice(0,10),previous=valid.slice(10,20);
+ const trendValue=(items,key)=>key==='rate'?rate(items,type):avg(items,key);
+ const trendDefs=[['勝率・成功率','rate'],...metrics];
+ const trendRows=trendDefs.map(([label,key])=>{
+  const now=trendValue(latest,key),before=trendValue(previous,key),diff=finite(now)&&finite(before)?Number(now)-Number(before):null;
+  const delta=diff===null?'—':(diff>0?'+':'')+num(diff)+(key==='rate'?'pt':'');
+  return '<div class="v3-rank-breakdown-row"><span>'+label+'</span><b>'+num(now)+(key==='rate'?'%':'')+'</b><small>前10件 '+num(before)+(key==='rate'?'%':'')+' ・ 差 '+delta+'</small></div>';
+ }).join('');
+ const trendHTML='<h3 class="v3-subtitle">成績の推移（直近10件と前10件）</h3>'+(previous.length?'<div class="v3-rank-breakdown">'+trendRows+'</div>':'<p class="muted">比較できる過去の記録がありません。</p>');
  let extra='';
  if(type==='battle'){
   const awards=new Map();for(const r of rows)for(const award of r.summary?.awards||[])awards.set(award,(awards.get(award)||0)+1);
@@ -219,7 +228,7 @@ function periodRecords(records,period){
   return '<div class="v3-history-row"><span>'+esc(stamp)+'</span><b>'+esc(s.stage||'ステージ不明')+'</b><strong>'+esc(result)+'</strong><small>'+values+(waves?' ・ '+esc(waves):'')+'</small></div>';
  }).join('');
  const omitted=rows.length>50?'<p class="muted v3-note">最新50件を表示中（全'+rows.length+'件）。</p>':'';
- return '<div class="v3-modal-head"><div><h2>'+esc(name)+'</h2><p>'+rows.length+'件 ・ '+(type==='battle'?'バトル':'サーモンラン')+'の詳細</p></div><button class="icon-button" data-v3-close>×</button></div><div class="v3-stat-grid">'+stats+'</div>'+breakdown+extra+'<h3 class="v3-subtitle">最近の記録（新しい順）</h3><div class="v3-detail-list">'+(lines||'<p class="muted">記録がありません。</p>')+'</div>'+omitted;
+ return '<div class="v3-modal-head"><div><h2>'+esc(name)+'</h2><p>'+rows.length+'件 ・ '+(type==='battle'?'バトル':'サーモンラン')+'の詳細</p></div><button class="icon-button" data-v3-close>×</button></div><div class="v3-stat-grid">'+stats+'</div>'+breakdown+trendHTML+extra+'<h3 class="v3-subtitle">最近の記録（新しい順）</h3><div class="v3-detail-list">'+(lines||'<p class="muted">記録がありません。</p>')+'</div>'+omitted;
 }function comparisonChoices(records,type,dimension){
  if(dimension==='period')return ['全期間','直近7日','直近30日','直近90日'];
  const values=new Set();
