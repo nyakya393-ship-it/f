@@ -135,3 +135,17 @@ export async function requestPersistentStorage(){if(!navigator.storage?.persist)
 export async function expireImport(batchId,expiredRecord){const database=await openDB();return new Promise((resolve,reject)=>{const t=database.transaction(['staging','imports','importProgress'],'readwrite'),staging=t.objectStore('staging'),imports=t.objectStore('imports'),progress=t.objectStore('importProgress'),cursor=staging.openCursor();cursor.onsuccess=()=>{const c=cursor.result;if(!c){imports.put(expiredRecord);progress.delete(batchId);return;}if(c.value.batchId===batchId)c.delete();c.continue();};t.oncomplete=()=>resolve(true);t.onerror=()=>reject(t.error||new Error('期限切れ一時データの削除に失敗しました'));t.onabort=()=>reject(t.error||new Error('期限切れ一時データの削除が中断されました'));});}
 
 export async function discardImport(batchId){const database=await openDB();return new Promise((resolve,reject)=>{const t=database.transaction(['staging','imports','importProgress'],'readwrite'),staging=t.objectStore('staging'),imports=t.objectStore('imports'),progress=t.objectStore('importProgress'),cursor=staging.openCursor();cursor.onsuccess=()=>{const c=cursor.result;if(!c){imports.delete(batchId);progress.delete(batchId);return;}if(c.value.batchId===batchId)c.delete();c.continue();};t.oncomplete=()=>resolve(true);t.onerror=()=>reject(t.error||new Error('インポート一時データの破棄に失敗しました'));t.onabort=()=>reject(t.error||new Error('インポート一時データの破棄が中断されました'));});}
+
+export async function getRecordsPage(afterId=null,limit=100){
+ const db=await openDB();
+ return new Promise((resolve,reject)=>{
+  const out=[],transaction=db.transaction('records'),store=transaction.objectStore('records');
+  const range=afterId===null?undefined:IDBKeyRange.lowerBound(afterId,true);
+  const cursor=store.openCursor(range);
+  cursor.onsuccess=()=>{const item=cursor.result;if(!item||out.length>=limit)return;if(item.value.type==='battle'||item.value.type==='salmon')out.push(item.value);item.continue();};
+  cursor.onerror=()=>reject(cursor.error);
+  transaction.oncomplete=()=>resolve(out);
+  transaction.onerror=()=>reject(transaction.error);
+  transaction.onabort=()=>reject(transaction.error||new Error('記録の読み込みに失敗しました'));
+ });
+}
