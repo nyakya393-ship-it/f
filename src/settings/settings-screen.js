@@ -64,6 +64,19 @@ function bindAccountActions(){
    refresh();
   }catch(error){toast(error.message||'クラウド移行に失敗しました');if(progress)progress.textContent=error.message||'移行を一時停止しました';migrationButton.disabled=false;migrationButton.textContent='移行を再開';}
  };
+ const syncButton=document.getElementById('cloud-sync-start');
+ if(syncButton)syncButton.onclick=async()=>{
+  if(syncButton.disabled)return;
+  syncButton.disabled=true;
+  const progress=document.getElementById('cloud-sync-progress');
+  if(progress)progress.textContent='同期を準備中…';
+  try{
+   const {syncRecords}=await import('../sync/sync-manager.js');
+   const result=await syncRecords({onProgress:value=>{if(progress)progress.textContent=`${value.stage}：送信 ${value.uploaded||0}件 / 受信 ${value.downloaded||0}件`;}});
+   toast(`同期完了：送信 ${result.uploaded}件・受信 ${result.downloaded}件`);
+   refresh();
+  }catch(error){toast(error.message||'同期に失敗しました');if(progress)progress.textContent=error.message||'同期に失敗しました';syncButton.disabled=false;}
+ };
  const retry=document.getElementById('account-refresh');
  if(retry)retry.onclick=refresh;
 }
