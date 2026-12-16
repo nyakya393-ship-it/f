@@ -25,9 +25,10 @@ export async function markSettingsChanged(){
   const client=await getSupabaseClient();
   const {data,error}=await client.auth.getUser();
   if(error)throw error;
-  if(data.user){await put('meta',{key:metaKey(data.user.id),value:timestamp});return;}
+  if(data.user){await put('meta',{key:metaKey(data.user.id),value:timestamp});localStorage.removeItem(PENDING_KEY);window.dispatchEvent(new Event('cloud-settings-changed'));return;}
  }catch(error){console.warn('クラウド設定の変更時刻を保留しました',error);}
  localStorage.setItem(PENDING_KEY,timestamp);
+ window.dispatchEvent(new Event('cloud-settings-changed'));
 }
 export async function syncUserSettings(userId){
  const client=await getSupabaseClient();
