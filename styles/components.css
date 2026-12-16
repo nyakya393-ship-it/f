@@ -150,3 +150,14 @@
 .v3-chart-wrap{height:260px;min-height:260px;max-height:260px;overflow:hidden;contain:layout paint;}
 .v3-chart-wrap canvas{display:block!important;width:100%!important;height:100%!important;max-height:100%!important;}
 .v3-chart-wrap canvas[hidden]{display:none!important;}
+
+/* Notification center: keep controls and long history usable on small screens */
+.v3-dialog{max-height:calc(100dvh - 28px);overflow:auto;overscroll-behavior:contain}
+.v3-settings-form{min-width:0}
+.v3-setting-toggle,.v3-setting-row{min-width:0;flex-wrap:wrap}
+.v3-setting-toggle input,.v3-setting-row input,.v3-setting-row select{flex:none}
+.v3-notice-row{width:100%;min-width:0;cursor:pointer}
+.v3-notice-row>span,.v3-queue-row>span{min-width:0;overflow-wrap:anywhere}
+.v3-notice-row time{white-space:nowrap}
+.v3-center-toolbar .button[aria-current="page"]{border-color:var(--accent);color:var(--accent)}
+@media(max-width:420px){.v3-dialog{width:calc(100vw - 18px);max-height:calc(100dvh - 18px);padding:13px}.v3-notice-row{gap:7px}.v3-notice-row time{font-size:9px}}
