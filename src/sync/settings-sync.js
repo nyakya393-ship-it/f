@@ -2,7 +2,9 @@ import {get,put} from '../database/database.js';
 import {getSupabaseClient} from '../cloud/supabase-client.js';
 import {applyTheme,applyAnimations,applyAppIcon} from '../core/settings.js';
 
-const META_KEY='cloud-settings-updated-at';
+const META_PREFIX='cloud-settings-updated-at:';
+const PENDING_KEY='hbv-cloud-settings-pending';
+function metaKey(userId){return META_PREFIX+userId;}
 const KEYS={theme:'hbv-theme',animations:'hbv-animations',appIcon:'hbv-app-icon'};
 
 function readLocal(){
@@ -18,7 +20,14 @@ function applyRemote(settings){
  if(settings.appIcon==='classic'||settings.appIcon==='conch')applyAppIcon(settings.appIcon);
 }
 export async function markSettingsChanged(){
- await put('meta',{key:META_KEY,value:new Date().toISOString()});
+ const timestamp=new Date().toISOString();
+ try{
+  const client=await getSupabaseClient();
+  const {data,error}=await client.auth.getUser();
+  if(error)throw error;
+  if(data.user){await put('meta',{key:metaKey(data.user.id),value:timestamp});return;}
+ }catch(error){console.warn('クラウド設定の変更時刻を保留しました',error);}
+ localStorage.setItem(PENDING_KEY,timestamp);
 }
 export async function syncUserSettings(userId){
  const client=await getSupabaseClient();
@@ -26,15 +35,16 @@ export async function syncUserSettings(userId){
   .select('settings,updated_at').eq('user_id',userId).maybeSingle();
  if(readError)throw readError;
  const local=readLocal();
- const saved=await get('meta',META_KEY);
- const localUpdated=saved?.value||null;
+ const saved=await get('meta',metaKey(userId));
+ const localUpdated=saved?.value||localStorage.getItem(PENDING_KEY)||null;
  if(!remote){
   const {error}=await client.from('user_settings').upsert({user_id:userId,settings:local});
   if(error)throw error;
   const {data:created,error:verifyError}=await client.from('user_settings')
    .select('updated_at').eq('user_id',userId).single();
   if(verifyError)throw verifyError;
-  await put('meta',{key:META_KEY,value:created.updated_at});
+  await put('meta',{key:metaKey(userId),value:created.updated_at});
+  localStorage.removeItem(PENDING_KEY);
   return {direction:'uploaded'};
  }
  const remoteTime=Date.parse(remote.updated_at)||0;
@@ -45,10 +55,12 @@ export async function syncUserSettings(userId){
   const {data:updated,error:verifyError}=await client.from('user_settings')
    .select('updated_at').eq('user_id',userId).single();
   if(verifyError)throw verifyError;
-  await put('meta',{key:META_KEY,value:updated.updated_at});
+  await put('meta',{key:metaKey(userId),value:updated.updated_at});
+  localStorage.removeItem(PENDING_KEY);
   return {direction:'uploaded'};
  }
  applyRemote(remote.settings||{});
- await put('meta',{key:META_KEY,value:remote.updated_at});
+ await put('meta',{key:metaKey(userId),value:remote.updated_at});
+ localStorage.removeItem(PENDING_KEY);
  return {direction:'downloaded'};
 }
