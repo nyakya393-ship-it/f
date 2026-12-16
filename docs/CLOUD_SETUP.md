@@ -59,3 +59,8 @@ These operations should be implemented in authenticated Supabase Edge Functions 
 - Manual and automatic record sync are blocked until the per-user initial migration marker is complete. They merge immutable records by content hash and do not overwrite local rows.
 - Automatic sync is attempted on app startup, after the app returns to the foreground, after connectivity returns, and after initial migration. It does not rely on guaranteed background execution.
 - Theme, app icon, and animation preferences sync separately per account. Current conflict policy is timestamp-based last-write-wins; tab selection and scroll position remain device-local.
+
+
+## Integration test plan
+
+Run the manual checklist in `docs/CLOUD_TEST_PLAN.md` against a dedicated Supabase test project before enabling cloud features for real users. The checklist covers offline behavior, RLS isolation, resumable migration, two-way record sync, settings propagation, and automatic trigger behavior.
