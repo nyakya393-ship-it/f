@@ -1,4 +1,4 @@
 Horagai Bay Viewer
-Version: 2.4.1
+Version: 2.5.0
 Build: 2026-12-16
-Status: Analysis 3.0 cross-mode comparison and date-only handling
+Status: Analysis 3.0 ranking accuracy, competition ranks, date-only period support, and expanded detail views
