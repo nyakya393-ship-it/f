@@ -1,4 +1,4 @@
 Horagai Bay Viewer
-Version: 2.1.6
+Version: 2.1.7
 Build: 2026-12-16
-Status: Analysis 3.0 trend aggregation and ranking filters
+Status: Analysis 3.0 notification settings tabs and safe restore
