@@ -24,10 +24,11 @@ async function renderAccountSub(){
   const status=migration?.status;
   const done=status?.state==='completed';
   const progress=status?.total?Math.min(100,Math.round((status.uploaded||0)/status.total*100)):0;
+  const cloudSize=local.sizeBytes>=1024**3?(local.sizeBytes/1024**3).toFixed(2)+' GB':local.sizeBytes>=1024**2?(local.sizeBytes/1024**2).toFixed(1)+' MB':(local.sizeBytes/1024).toFixed(1)+' KB';
   return head+`<section class="card detail-section"><h3>ログイン中</h3><p>${esc(session.user?.email||'Googleアカウント')}</p><p class="muted">この端末の記録をクラウドへ移行できます。移行中もローカルの記録は削除されません。</p>
-  <h3 style="margin-top:18px">この端末の記録</h3><div class="kv-grid"><div class="kv"><b>${local.battles.toLocaleString()}</b><small>バトル</small></div><div class="kv"><b>${local.salmon.toLocaleString()}</b><small>サーモンラン</small></div><div class="kv"><b>${local.total.toLocaleString()}</b><small>合計</small></div></div>
+  <h3 style="margin-top:18px">この端末の記録</h3><div class="kv-grid"><div class="kv"><b>${local.battles.toLocaleString()}</b><small>バトル</small></div><div class="kv"><b>${local.salmon.toLocaleString()}</b><small>サーモンラン</small></div><div class="kv"><b>${local.total.toLocaleString()}</b><small>合計</small></div><div class="kv"><b>${cloudSize}</b><small>データ容量</small></div></div>
   <h3 style="margin-top:18px">初回データ移行</h3>
-  ${migrationError?`<p class="muted">${esc(migrationError)}</p>`:done?`<p>移行完了：${(status.verifiedCount||status.uploaded||0).toLocaleString()}件をクラウドで確認しました。</p><p class="muted">完了日時：${new Date(status.completedAt).toLocaleString('ja-JP')}</p>`:`<p class="muted">${status?.state==='paused'?`前回の移行は一時停止中（${(status.uploaded||0).toLocaleString()} / ${(status.total||0).toLocaleString()}件）。再開できます。`:'移行を開始すると、ローカル記録を100件ずつクラウドへ送信します。'}</p><p id="cloud-migration-progress" class="muted">${status?.total?`進捗：${(status.uploaded||0).toLocaleString()} / ${status.total.toLocaleString()}件（${progress}%）`:'まだ開始していません'}</p><button class="button primary" id="cloud-migration-start" ${local.total===0?'disabled':''}>${status?.state==='paused'?'移行を再開':'ローカルデータをクラウドへ移行'}</button>`}
+  ${migrationError?`<p class="muted">${esc(migrationError)}</p>`:done?`<p>移行完了：${(status.verifiedCount||status.uploaded||0).toLocaleString()}件をクラウドで確認しました。</p><p class="muted">完了日時：${new Date(status.completedAt).toLocaleString('ja-JP')}</p>`:`<p class="muted">${status?.state==='paused'?`前回の移行は一時停止中（${(status.uploaded||0).toLocaleString()} / ${(status.total||0).toLocaleString()}件）。再開できます。`:'移行を開始すると、ローカル記録を100件ずつクラウドへ送信します。'}</p><p id="cloud-migration-progress" class="muted">${status?.total?`進捗：${(status.uploaded||0).toLocaleString()} / ${status.total.toLocaleString()}件（${progress}%）`:'まだ開始していません'}</p><button class="button primary" id="cloud-migration-start" data-size-bytes="${local.sizeBytes||0}" ${local.total===0?'disabled':''}>${status?.state==='paused'?'移行を再開':'ローカルデータをクラウドへ移行'}</button>`}
   <p class="muted">移行が完了するまで通常の同期は行いません。通信エラー時は進捗を保存し、再開できます。</p>
   <button class="button" id="account-signout">この端末からログアウト</button></section>`;
  }
@@ -50,6 +51,9 @@ function bindAccountActions(){
  if(migrationButton)migrationButton.onclick=async()=>{
   if(migrationButton.disabled)return;
   if(!confirm('この端末のバトル・サーモンラン記録をクラウドへコピーします。ローカル記録は削除されません。開始しますか？'))return;
+  const sizeBytes=Number(migrationButton.dataset.sizeBytes)||0;
+  const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+  if(sizeBytes>25*1024**2&&connection?.type!=='wifi'&&!confirm('データ容量が25MBを超えています。モバイル通信の可能性があります。通信量に注意して続行しますか？'))return;
   migrationButton.disabled=true;
   const progress=document.getElementById('cloud-migration-progress');
   try{
