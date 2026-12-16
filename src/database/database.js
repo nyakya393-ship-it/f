@@ -170,3 +170,32 @@ export async function getCloudRecordSummary(){
   transaction.onerror=()=>reject(transaction.error);
  });
 }
+
+export async function mergeCloudRecords(rows){
+ const db=await openDB();
+ return new Promise((resolve,reject)=>{
+  const transaction=db.transaction(['records','recordIndex'],'readwrite');
+  const records=transaction.objectStore('records'),index=transaction.objectStore('recordIndex');
+  let added=0,skipped=0;
+  for(const row of rows){
+   const hash=String(row?.content_hash||'');
+   if(!hash||typeof row.raw_json!=='string'){skipped++;continue;}
+   const request=records.get(hash);
+   request.onsuccess=()=>{
+    if(request.result){skipped++;return;}
+    try{
+     const parsed=parseRecord(row.raw_json,row.source_path||'');
+     if(parsed.type!=='battle'&&parsed.type!=='salmon'){skipped++;return;}
+     const record={id:hash,hash,type:parsed.type,summary:parsed.summary,searchText:parsed.searchText,raw:row.raw_json,sourcePath:row.source_path||'',playedAt:parsed.summary.playedAt||row.played_at||null,importedAt:new Date().toISOString(),cloudUpdatedAt:row.updated_at||null};
+     records.put(record);
+     index.put({id:hash,type:record.type,summary:record.summary,playedAt:record.playedAt,searchText:record.searchText||'',hash,rawBytes:record.raw.length*2});
+     added++;
+    }catch(error){skipped++;console.warn('クラウド記録を取り込めませんでした',error);}
+   };
+   request.onerror=()=>{skipped++;};
+  }
+  transaction.oncomplete=()=>resolve({added,skipped});
+  transaction.onerror=()=>reject(transaction.error);
+  transaction.onabort=()=>reject(transaction.error||new Error('クラウド記録の保存に失敗しました'));
+ });
+}
