@@ -82,6 +82,7 @@ export async function migrateLocalRecords({onProgress=()=>{},confirm=false}={}){
   status={state:'completed',total:summary.total,uploaded,verifiedCount,completedAt:new Date().toISOString()};
   await put('meta',{key,value:status});
   onProgress({stage:'移行完了',done:summary.total,total:summary.total});
+  window.dispatchEvent(new CustomEvent('cloud-migration-completed',{detail:{uploaded,total:summary.total}}));
   return {uploaded,total:summary.total,verifiedCount};
  }catch(error){
   const latest=await get('meta',key);
