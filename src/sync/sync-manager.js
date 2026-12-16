@@ -22,7 +22,8 @@ export async function getLastSync(userId){
  return value?.value||null;
 }
 
-export async function syncRecords({onProgress=()=>{}}={}){
+let activeSync=null;
+async function runSyncRecords({onProgress=()=>{}}={}){
  const client=await getSupabaseClient();
  const {data:authData,error:authError}=await client.auth.getUser();
  if(authError)throw authError;
@@ -88,4 +89,10 @@ export async function syncRecords({onProgress=()=>{}}={}){
  onProgress({stage:'同期完了',done:downloaded,total:downloaded,uploaded,downloaded,settings:settingsResult.direction});
  window.dispatchEvent(new CustomEvent('records-updated',{detail:{source:'cloud-sync',uploaded,downloaded}}));
  return {uploaded,downloaded,skipped,syncedAt,settings:settingsResult.direction};
+}
+
+export function syncRecords(options={}){
+ if(activeSync)return activeSync;
+ activeSync=runSyncRecords(options).finally(()=>{activeSync=null;});
+ return activeSync;
 }
