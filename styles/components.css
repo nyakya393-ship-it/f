@@ -96,3 +96,5 @@
 .ranking-table .number{font-variant-numeric:tabular-nums}
 .ranking-sort-button{border:0;background:transparent;color:inherit;font:inherit;font-weight:800;padding:4px;white-space:nowrap}
 @media(max-width:760px){.ranking-view-switch{max-width:none}.ranking-table{min-width:620px}}
+
+.ranking-few-settings{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 2px}.ranking-few-settings .ranking-hide-few{margin:0}.ranking-few-threshold{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);font-weight:700}.ranking-few-threshold input{width:76px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-variant-numeric:tabular-nums}.ranking-few-threshold input:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
