@@ -30,6 +30,7 @@ export async function migrateLocalRecords({onProgress=()=>{},confirm=false}={}){
  const summary=await getLocalMigrationSummary();
  if(!summary.total){
   await put('meta',{key,value:{state:'completed',total:0,uploaded:0,completedAt:new Date().toISOString()}});
+  window.dispatchEvent(new CustomEvent('cloud-migration-completed',{detail:{uploaded:0,total:0}}));
   return {uploaded:0,total:0};
  }
  let saved=await get('meta',key);
