@@ -157,7 +157,7 @@ export async function runImport(items,options={}){
   progress.saved=moved;progress.percent=100;progress.stage='完了';progress.active=false;
   lastErrors=[...progress.errorItems];
   emit();toast(`インポート完了：${moved}件追加、${progress.duplicates}件重複、${progress.errors}件エラー`);
-  window.dispatchEvent(new Event('records-updated'));
+  window.dispatchEvent(new CustomEvent('records-updated',{detail:{source:'import',saved:moved,battles:progress.zipResults.reduce((n,x)=>n+x.battles,0),salmon:progress.zipResults.reduce((n,x)=>n+x.salmon,0)}}));
   return {...progress};
  }catch(error){
   try{await discardImport(batchId);}catch{}
