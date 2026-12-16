@@ -6,7 +6,7 @@ This guide describes the first Supabase setup for the account/cloud-sync work. T
 
 The repository is a static GitHub Pages app. It cannot safely hold a Supabase service-role key or perform privileged account administration. Browser code may use only the Supabase project URL and its publishable/anon key, protected by Row Level Security (RLS).
 
-The migration in `supabase/migrations/202612160001_initial_cloud_schema.sql` creates the first user-scoped schema and a private backup bucket. It does not by itself activate cloud sync, account deletion, backup scheduling, device revocation, or recovery codes. Those require the client sync layer and trusted server-side functions/Worker described below.
+The migration in `supabase/migrations/202612160001_initial_cloud_schema.sql` creates the first user-scoped schema and a private backup bucket. The development branch now includes a resumable first-time local-record upload in `src/sync/local-migration.js`. This is a one-way initial copy only; it is not yet the ongoing two-way sync engine. Account deletion, backup scheduling, device revocation, and recovery codes still require trusted server-side functions/Worker described below.
 
 
 The account screen and auth calls are now wired on the development branch. The app uses a pinned `@supabase/supabase-js` UMD build (`2.120.1`), loaded only when cloud account features are opened. This keeps normal local browsing independent of the cloud SDK; sign-in and cloud operations still require a network connection. Set `supabaseUrl` and `supabasePublishableKey` in `src/cloud/config.js` only after creating the project and applying the migration.
