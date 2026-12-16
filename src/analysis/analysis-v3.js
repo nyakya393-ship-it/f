@@ -348,14 +348,19 @@ export async function evaluateNotifications({battles=[],salmons=[],saved=0}={}){
      }
     }
    }
-   for(const [dim,items] of Object.entries(newS.top||{})){
-    const before=oldS.top?.[dim]||[];
-    for(const name of items)if(!before.includes(name))addNotice(9,dim+':'+name+':top','得意ランキングが変化',name+'が得意ランキングTOP10に入りました。','low');
-   }
-   for(const [dim,items] of Object.entries(newS.bottom||{})){
-    const before=oldS.bottom?.[dim]||[];
-    for(const name of items)if(!before.includes(name))addNotice(9,dim+':'+name+':bottom','苦手ランキングが変化',name+'が苦手ランキングTOP10に入りました。','low');
-   }
+   const checkRanking=(side,current,previous)=>{
+    const label=side==='top'?'得意':'苦手',title=label+'ランキングが変化',dimensions=new Set([...Object.keys(current||{}),...Object.keys(previous||{})]);
+    for(const dim of dimensions){
+     const nowList=current?.[dim]||[],oldList=previous?.[dim]||[];
+     nowList.forEach((name,index)=>{
+      const oldIndex=oldList.indexOf(name),message=oldIndex<0?name+'が'+label+'ランキングTOP10に入りました。':oldIndex!==index?name+'が'+label+'ランキング'+(oldIndex+1)+'位から'+(index+1)+'位に変化しました。':'';
+      if(message)addNotice(9,dim+':'+name+':'+side,title,message,'low');
+     });
+     oldList.forEach(name=>{if(!nowList.includes(name))addNotice(9,dim+':'+name+':'+side,title,name+'が'+label+'ランキングTOP10圏外になりました。','low');});
+    }
+   };
+   checkRanking('top',newS.top,oldS.top);
+   checkRanking('bottom',newS.bottom,oldS.bottom);
   };
   check('battle',old.battle,now.battle);
   check('salmon',old.salmon,now.salmon);
