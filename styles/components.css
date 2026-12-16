@@ -14,3 +14,71 @@
 .all-ranking-index{position:sticky;top:66px;z-index:12;display:flex;align-items:center;gap:7px;overflow-x:auto;padding:10px 12px;margin:10px 0;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);scrollbar-width:thin}.all-ranking-index>span{font-size:11px;font-weight:800;color:var(--muted);flex:none}.all-ranking-index a{flex:none;display:inline-flex;align-items:center;padding:7px 10px;border-radius:8px;background:var(--surface-2);color:var(--text);text-decoration:none;font-size:12px;font-weight:700;white-space:nowrap}.all-ranking-index a:hover{background:var(--accent-soft);color:var(--accent)}.all-ranking-section{scroll-margin-top:142px}@media(max-width:760px){.all-ranking-index{top:58px;margin:8px -2px}.all-ranking-section{scroll-margin-top:128px}}
 
 .all-ranking-top-button{position:fixed;right:22px;bottom:22px;z-index:30;display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:11px 16px;box-shadow:0 5px 20px rgba(0,0,0,.2)}.all-ranking-top-button .material-symbols-rounded{font-size:19px}@media(max-width:760px){.all-ranking-top-button{right:14px;bottom:14px;padding:10px 14px}}
+
+
+/* Responsive all-rankings cards */
+.ranking-hide-few{justify-content:flex-start;gap:8px;margin:10px 2px}
+.ranking-note{font-size:11px;margin:7px 2px 12px}
+.all-ranking-section{margin-top:14px;padding:14px;min-width:0;scroll-margin-top:142px}
+.all-ranking-section h2{font-size:15px;margin:0}
+.ranking-metric-buttons{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 8px}
+.ranking-metric-button{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--muted);padding:8px 10px;font-size:11px;font-weight:700;white-space:nowrap}
+.ranking-metric-button.active{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+.ranking-sort-arrow{font-size:13px;font-weight:900}
+.ranking-direction-switch,.ranking-type-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;width:100%;padding:4px;background:var(--surface-2);border-radius:11px}
+.ranking-direction-switch{margin:8px 0 12px;max-width:320px}
+.ranking-direction-switch button,.ranking-type-switch button{min-width:0;border:0;border-radius:8px;padding:9px 8px;background:transparent;color:var(--muted);font-size:12px;font-weight:800;white-space:nowrap}
+.ranking-direction-switch button.active,.ranking-type-switch button.active{background:var(--surface);color:var(--accent);box-shadow:0 1px 4px #0001}
+.ranking-type-switch{margin:14px 0 10px}
+.ranking-card-list{display:grid;gap:8px}
+.ranking-card{display:flex;align-items:stretch;justify-content:space-between;gap:12px;min-width:0;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--surface)}
+.ranking-card-left{display:flex;flex:1;flex-direction:column;justify-content:center;gap:8px;min-width:0}
+.ranking-card-title{display:flex;align-items:center;gap:8px;min-width:0}
+.ranking-rank{display:grid;place-items:center;flex:none;width:25px;height:25px;border-radius:8px;background:var(--surface-2);color:var(--muted);font-size:12px;font-weight:900;font-variant-numeric:tabular-nums}
+.ranking-rank.top-three{background:var(--accent);color:#fff}
+.ranking-card-name{min-width:0;font-size:13px;line-height:1.4;overflow-wrap:anywhere;word-break:normal}
+.ranking-card-title .pill{flex:none}
+.ranking-card-meta{display:flex;align-items:flex-start;gap:10px;min-width:0;flex-wrap:wrap;color:var(--muted);font-size:10px}
+.ranking-card-meta>span{flex:none}
+.ranking-card-metrics{display:flex;gap:6px 12px;flex-wrap:wrap;min-width:0}
+.ranking-card-metric{display:inline-flex;gap:4px;align-items:baseline;white-space:nowrap}
+.ranking-card-metric small{font-size:9px;color:var(--muted)}
+.ranking-card-metric b{font-size:10px;color:var(--text);font-weight:700;font-variant-numeric:tabular-nums}
+.ranking-card-value{display:flex;flex:none;min-width:76px;flex-direction:column;justify-content:center;align-items:flex-end;padding-left:10px;border-left:1px solid var(--line);text-align:right}
+.ranking-card-value small{font-size:10px;color:var(--muted)}
+.ranking-card-value strong{font-size:20px;line-height:1.2;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ranking-empty{text-align:center!important;padding:22px!important}
+.all-ranking-index{position:sticky;top:66px;z-index:12;display:flex;align-items:center;gap:7px;overflow-x:auto;padding:10px 12px;margin:10px 0;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);scrollbar-width:thin}
+.all-ranking-index>span{font-size:11px;font-weight:800;color:var(--muted);flex:none}
+.all-ranking-index a{flex:none;display:inline-flex;align-items:center;padding:7px 10px;border-radius:8px;background:var(--surface-2);color:var(--text);text-decoration:none;font-size:12px;font-weight:700;white-space:nowrap}
+.all-ranking-index a:hover{background:var(--accent-soft);color:var(--accent)}
+.all-ranking-top-button{position:fixed;right:22px;bottom:22px;z-index:30;display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:11px 16px;box-shadow:0 5px 20px rgba(0,0,0,.2)}
+.all-ranking-top-button .material-symbols-rounded{font-size:19px}
+
+/* Compact analysis toolbar */
+.analysis-page-head{align-items:center}
+.analysis-top-toolbar{display:flex;flex-wrap:nowrap;gap:6px;min-width:0}
+.analysis-range-select{width:auto;min-width:104px;max-width:130px;padding:9px 8px;font-size:12px}
+.analysis-export-button{width:38px;height:38px;padding:0;flex:none}
+.analysis-export-button .material-symbols-rounded{font-size:20px}
+.analysis-period-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:-12px}
+.analysis-custom-range{margin:8px 0 0}
+@media(max-width:760px){
+  .all-ranking-index{top:58px;margin:8px -2px}
+  .page-head.analysis-page-head{align-items:center;gap:8px}
+  .analysis-page-head h1{font-size:21px}
+  .analysis-page-head p{font-size:10px}
+  .analysis-top-toolbar{gap:5px}
+  .analysis-range-select{min-width:92px;max-width:104px;padding:8px 6px;font-size:11px}
+  .analysis-top-toolbar .button{padding:8px 9px;font-size:11px;gap:4px}
+  .analysis-export-button{width:34px;height:34px;padding:0}
+  .analysis-period-meta{margin-top:-12px}
+  .ranking-card{gap:8px;padding:10px}
+  .ranking-card-value{min-width:68px;padding-left:8px}
+  .ranking-card-value strong{font-size:18px}
+  .ranking-card-metrics{gap:6px 9px}
+  .ranking-card-metric small{font-size:8px}
+  .ranking-card-metric b{font-size:9px}
+  .ranking-type-switch,.ranking-direction-switch{gap:4px}
+  .ranking-type-switch button,.ranking-direction-switch button{padding:9px 5px}
+}
