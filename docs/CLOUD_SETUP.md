@@ -52,8 +52,8 @@ These operations should be implemented in authenticated Supabase Edge Functions 
 ## Local-data safety rules
 
 - Keep IndexedDB schema and local record stores independent from cloud schema.
-- Initial migration must count/size local data and ask for confirmation.
-- Upload in resumable batches; verify server-side counts/hashes before marking migration complete.
-- Never clear local records as a side effect of upload, sync, logout, or cloud deletion.
+- Initial migration counts and estimates local record size, asks for confirmation, and warns before large uploads when the connection may be mobile.
+- Upload in 100-record batches; persist a per-user checkpoint in IndexedDB and verify each batch by content hash before advancing progress. Check the final server-side record count before marking migration complete.
+- On retry, resume from the last successfully verified record. Never clear or rewrite local records as a side effect of upload, sync, logout, or cloud deletion.
 - When a record conflicts, preserve both versions and pause only that record until the user resolves it.
 - Do not begin ordinary two-way sync until initial migration has been verified.
