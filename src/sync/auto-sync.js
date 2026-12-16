@@ -1,6 +1,7 @@
 import {get} from '../database/database.js';
 import {getCurrentUser,onAuthStateChange} from '../account/auth.js';
 import {syncRecords} from './sync-manager.js';
+import {isCloudConfigured} from '../cloud/config.js';
 
 const MIGRATION_PREFIX='cloud-migration-v1:';
 let registered=false,unsubscribeAuth=null,timer=null,lastAttempt=0;
@@ -12,7 +13,7 @@ function schedule(reason){
 }
 async function run(reason){
  timer=null;
- if(!navigator.onLine||document.visibilityState==='hidden')return;
+ if(!navigator.onLine||document.visibilityState==='hidden'||!isCloudConfigured())return;
  if(Date.now()-lastAttempt<60000)return;
  try{
   const user=await getCurrentUser();
