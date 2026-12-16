@@ -1,4 +1,4 @@
 Horagai Bay Viewer
-Version: 1.2.4-dev.20261216
+Version: 2.0.0
 Build: 2026-12-16
-Status: Development snapshot (not a final release)
+Status: Analysis 2.0 implementation
