@@ -82,3 +82,17 @@
   .ranking-type-switch,.ranking-direction-switch{gap:4px}
   .ranking-type-switch button,.ranking-direction-switch button{padding:9px 5px}
 }
+
+.ranking-view-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;width:100%;max-width:320px;padding:4px;margin:10px 0;background:var(--surface-2);border-radius:11px}
+.ranking-view-switch button{min-width:0;border:0;border-radius:8px;padding:9px 10px;background:transparent;color:var(--muted);font-size:12px;font-weight:800;white-space:nowrap}
+.ranking-view-switch button.active{background:var(--surface);color:var(--accent);box-shadow:0 1px 4px #0001}
+.ranking-table-scroll{width:100%;overflow-x:auto}
+.ranking-table{width:100%;border-collapse:collapse;min-width:620px;font-size:12px}
+.ranking-table th,.ranking-table td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.ranking-table thead th{color:var(--muted);font-size:11px}
+.ranking-table thead th:first-child,.ranking-table tbody th{text-align:left}
+.ranking-table tbody th{font-weight:700}
+.ranking-table tbody th small{display:block;color:var(--muted);font-size:10px;font-weight:500}
+.ranking-table .number{font-variant-numeric:tabular-nums}
+.ranking-sort-button{border:0;background:transparent;color:inherit;font:inherit;font-weight:800;padding:4px;white-space:nowrap}
+@media(max-width:760px){.ranking-view-switch{max-width:none}.ranking-table{min-width:620px}}
