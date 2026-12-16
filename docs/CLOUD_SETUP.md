@@ -8,6 +8,9 @@ The repository is a static GitHub Pages app. It cannot safely hold a Supabase se
 
 The migration in `supabase/migrations/202612160001_initial_cloud_schema.sql` creates the first user-scoped schema and a private backup bucket. It does not by itself activate cloud sync, account deletion, backup scheduling, device revocation, or recovery codes. Those require the client sync layer and trusted server-side functions/Worker described below.
 
+
+The account screen and auth calls are now wired on the development branch. The app uses a pinned `@supabase/supabase-js` UMD build (`2.120.1`), loaded only when cloud account features are opened. This keeps normal local browsing independent of the cloud SDK; sign-in and cloud operations still require a network connection. Set `supabaseUrl` and `supabasePublishableKey` in `src/cloud/config.js` only after creating the project and applying the migration.
+
 ## Supabase project setup
 
 1. Create a Supabase project and keep its database password private.
