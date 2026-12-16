@@ -1,0 +1,29 @@
+name: Cloud development checks
+
+on:
+  push:
+    branches:
+      - develop/account-cloud-sync
+  pull_request:
+    branches:
+      - main
+      - develop/account-cloud-sync
+
+permissions:
+  contents: read
+
+jobs:
+  javascript-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          set -e
+          find src -type f -name '*.js' -print0 | xargs -0 -n1 node --check
+          node --check service-worker.js
