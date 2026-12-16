@@ -1,0 +1,56 @@
+# Horagai Bay Viewer — Cloud setup (development)
+
+This guide describes the first Supabase setup for the account/cloud-sync work. The local IndexedDB app remains the source of truth while offline. Cloud sync is an additional copy; it must never delete local records after an upload or sync failure.
+
+## Current implementation boundary
+
+The repository is a static GitHub Pages app. It cannot safely hold a Supabase service-role key or perform privileged account administration. Browser code may use only the Supabase project URL and its publishable/anon key, protected by Row Level Security (RLS).
+
+The migration in `supabase/migrations/202612160001_initial_cloud_schema.sql` creates the first user-scoped schema and a private backup bucket. It does not by itself activate cloud sync, account deletion, backup scheduling, device revocation, or recovery codes. Those require the client sync layer and trusted server-side functions/Worker described below.
+
+## Supabase project setup
+
+1. Create a Supabase project and keep its database password private.
+2. Run the SQL migration in the Supabase SQL editor (or through the Supabase migration runner).
+3. In Authentication settings, configure the app's production URL and the exact GitHub Pages redirect URL:
+   `https://nyakya393-ship-it.github.io/fa/`
+4. Set the email-confirmation behavior to match the product requirement only after testing the chosen mail configuration. The product spec asks for immediate use after registration; Supabase's project Auth settings must be configured accordingly.
+5. Enable Google as an Auth provider and enter the provider credentials in the Supabase dashboard. Do not put Google client secrets in this repository.
+6. Keep the backup bucket private. The migration installs owner-folder policies so a signed-in user can access only objects under their own user UUID.
+
+## Browser configuration
+
+The browser client will need two public values supplied by the project owner:
+- Supabase project URL.
+- Supabase publishable key (or legacy anon key).
+
+These values are intended for browser use only when RLS is correctly enabled. Never commit a service-role key, database password, Google client secret, Cloudflare API token, or Worker secret.
+
+No project URL or publishable key has been supplied yet, so this branch intentionally does not contain fabricated credentials or claim that cloud login is live.
+
+## Features that need trusted server-side work
+
+The following operations must not be implemented with a service-role key in browser code:
+- Permanently deleting a Supabase Auth user and their cloud data.
+- Revoking other devices' auth sessions.
+- Issuing/validating recovery codes.
+- Scheduled account deletion and retention.
+- Cross-provider account linking with verified identity checks.
+- Daily/weekly backup retention and external Cloudflare R2 copies.
+
+These operations should be implemented in authenticated Supabase Edge Functions or a Cloudflare Worker. Any service-role key must exist only as a server-side secret. Device rows in the `devices` table are a device inventory, not proof that an Auth session has been revoked.
+
+## Important plan and Auth constraints verified during development
+
+- Supabase Free currently includes 500 MB database, 1 GB file storage, and 50,000 monthly active users; free projects may be paused after one week of inactivity. Check the live pricing page before relying on these quotas.
+- Supabase Auth MFA supports TOTP authenticator apps and phone verification. Native recovery codes are not supported; do not promise the requested backup-code feature until a trusted custom recovery flow exists.
+- Supabase Auth supports Google OAuth, password sign-in, password reset, and session persistence via the official JavaScript client. Use the official client rather than hand-rolling refresh-token rotation.
+
+## Local-data safety rules
+
+- Keep IndexedDB schema and local record stores independent from cloud schema.
+- Initial migration must count/size local data and ask for confirmation.
+- Upload in resumable batches; verify server-side counts/hashes before marking migration complete.
+- Never clear local records as a side effect of upload, sync, logout, or cloud deletion.
+- When a record conflicts, preserve both versions and pause only that record until the user resolves it.
+- Do not begin ordinary two-way sync until initial migration has been verified.
