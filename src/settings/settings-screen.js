@@ -15,7 +15,22 @@ async function renderAccountSub(){
  try{const auth=await import('../account/auth.js');session=await auth.getSession();}
  catch(error){loadError=error.message||'接続状態を確認できません';}
  if(loadError)return head+`<section class="card detail-section"><h3>クラウドに接続できません</h3><p class="muted">${esc(loadError)}</p><button class="button" id="account-refresh">再確認</button><p class="muted">端末がオフラインの場合も、ローカルの記録閲覧・分析・ZIPインポートは引き続き利用できます。</p></section>`;
- if(session)return head+`<section class="card detail-section"><h3>ログイン中</h3><p>${esc(session.user?.email||'Googleアカウント')}</p><p class="muted">認証は完了しています。クラウド同期・初回移行の画面は現在開発中です。ローカル記録はそのまま保持されています。</p><button class="button" id="account-signout">この端末からログアウト</button></section>`;
+ if(session){
+  let local={battles:0,salmon:0,total:0},migration=null,migrationError='';
+  try{
+   const {getLocalMigrationSummary,getMigrationStatus}=await import('../sync/local-migration.js');
+   [local,migration]=await Promise.all([getLocalMigrationSummary(),getMigrationStatus()]);
+  }catch(error){migrationError=error.message||'移行状態を取得できません';}
+  const status=migration?.status;
+  const done=status?.state==='completed';
+  const progress=status?.total?Math.min(100,Math.round((status.uploaded||0)/status.total*100)):0;
+  return head+`<section class="card detail-section"><h3>ログイン中</h3><p>${esc(session.user?.email||'Googleアカウント')}</p><p class="muted">この端末の記録をクラウドへ移行できます。移行中もローカルの記録は削除されません。</p>
+  <h3 style="margin-top:18px">この端末の記録</h3><div class="kv-grid"><div class="kv"><b>${local.battles.toLocaleString()}</b><small>バトル</small></div><div class="kv"><b>${local.salmon.toLocaleString()}</b><small>サーモンラン</small></div><div class="kv"><b>${local.total.toLocaleString()}</b><small>合計</small></div></div>
+  <h3 style="margin-top:18px">初回データ移行</h3>
+  ${migrationError?`<p class="muted">${esc(migrationError)}</p>`:done?`<p>移行完了：${(status.verifiedCount||status.uploaded||0).toLocaleString()}件をクラウドで確認しました。</p><p class="muted">完了日時：${new Date(status.completedAt).toLocaleString('ja-JP')}</p>`:`<p class="muted">${status?.state==='paused'?`前回の移行は一時停止中（${(status.uploaded||0).toLocaleString()} / ${(status.total||0).toLocaleString()}件）。再開できます。`:'移行を開始すると、ローカル記録を100件ずつクラウドへ送信します。'}</p><p id="cloud-migration-progress" class="muted">${status?.total?`進捗：${(status.uploaded||0).toLocaleString()} / ${status.total.toLocaleString()}件（${progress}%）`:'まだ開始していません'}</p><button class="button primary" id="cloud-migration-start" ${local.total===0?'disabled':''}>${status?.state==='paused'?'移行を再開':'ローカルデータをクラウドへ移行'}</button>`}
+  <p class="muted">移行が完了するまで通常の同期は行いません。通信エラー時は進捗を保存し、再開できます。</p>
+  <button class="button" id="account-signout">この端末からログアウト</button></section>`;
+ }
  return head+`<section class="card detail-section"><h3>メールアドレスでログイン</h3><form id="account-login-form"><label class="field-label" for="account-login-email">メールアドレス</label><input class="field" id="account-login-email" type="email" autocomplete="email" required><label class="field-label" for="account-login-password">パスワード</label><input class="field" id="account-login-password" type="password" autocomplete="current-password" required><button class="button primary" type="submit">ログイン</button></form><div class="toolbar" style="margin-top:12px"><button class="button" id="account-google-login">Googleでログイン</button><button class="button subtle" id="account-password-reset">パスワードを再設定</button></div></section><details class="card detail-section"><summary><b>新しいアカウントを作成</b></summary><form id="account-register-form" style="margin-top:12px"><label class="field-label" for="account-register-email">メールアドレス</label><input class="field" id="account-register-email" type="email" autocomplete="email" required><label class="field-label" for="account-register-password">パスワード（8文字以上）</label><input class="field" id="account-register-password" type="password" minlength="8" autocomplete="new-password" required><label class="field-label" for="account-register-confirm">パスワード（確認）</label><input class="field" id="account-register-confirm" type="password" minlength="8" autocomplete="new-password" required><button class="button primary" type="submit">アカウントを作成</button></form></details><p class="muted">ログインしなくても、今までどおりこの端末でオフライン利用できます。アカウント作成やログインによってローカル記録が削除されることはありません。</p>`;
 }
 function bindAccountActions(){
@@ -31,6 +46,19 @@ function bindAccountActions(){
  if(reset)reset.onclick=()=>run(reset,async()=>{const email=document.getElementById('account-login-email')?.value||'';if(!email.trim())throw new Error('先にメールアドレスを入力してください');const {requestPasswordReset}=await import('../account/auth.js');await requestPasswordReset(email);},'再設定メールを送信しました（登録状況によってはメールが届かない場合があります）');
  const signout=document.getElementById('account-signout');
  if(signout)signout.onclick=()=>run(signout,async()=>{const {signOut}=await import('../account/auth.js');await signOut('local');},'この端末からログアウトしました');
+ const migrationButton=document.getElementById('cloud-migration-start');
+ if(migrationButton)migrationButton.onclick=async()=>{
+  if(migrationButton.disabled)return;
+  if(!confirm('この端末のバトル・サーモンラン記録をクラウドへコピーします。ローカル記録は削除されません。開始しますか？'))return;
+  migrationButton.disabled=true;
+  const progress=document.getElementById('cloud-migration-progress');
+  try{
+   const {migrateLocalRecords}=await import('../sync/local-migration.js');
+   const result=await migrateLocalRecords({confirm:true,onProgress:value=>{if(progress)progress.textContent=`${value.stage}：${value.done.toLocaleString()} / ${value.total.toLocaleString()}件（${value.total?Math.round(value.done/value.total*100):100}%）`;}});
+   toast(`クラウド移行完了：${result.uploaded.toLocaleString()}件`);
+   refresh();
+  }catch(error){toast(error.message||'クラウド移行に失敗しました');if(progress)progress.textContent=error.message||'移行を一時停止しました';migrationButton.disabled=false;migrationButton.textContent='移行を再開';}
+ };
  const retry=document.getElementById('account-refresh');
  if(retry)retry.onclick=refresh;
 }
