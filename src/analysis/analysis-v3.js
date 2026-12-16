@@ -149,23 +149,27 @@ function trendMetricRows(records,type){
 function trendPanel(records,type){const t=compareTrend(records,type),metrics=trendMetricRows(records,type),up=metrics.filter(x=>x.short==='改善'||x.short==='上昇').length,down=metrics.filter(x=>x.short==='悪化'||x.short==='下降').length,overall=up===down?'安定':up>down?'上昇':'下降',rows=metrics.map(x=>'<tr><th>'+x.label+'</th><td>'+num(x.latest)+(x.unit||'')+'</td><td>'+num(x.previous)+(x.unit||'')+'</td><td>'+x.short+'</td><td>'+num(x.all)+(x.unit||'')+'</td><td>'+x.long+'</td></tr>').join(''),defs=trendMetricDefinitions(type),opts=defs.map(x=>'<option value="'+x.key+'">'+x.label+'</option>').join(''),checks=defs.map((x,i)=>'<label class="v3-trend-metric-choice"><input type="checkbox" data-v3-trend-series="'+type+'" value="'+x.key+'" '+(i===0?'checked':'')+'> '+x.label+'</label>').join('');return '<section class="card analysis-section v3-section"><div class="analysis-section-head"><div><h2>成績の推移・調子</h2><p class="muted">直近20件と前20件、直近20件と全期間平均を比較。20件未満は参考値として表示。</p></div><span class="v3-trend-state">'+overall+'</span></div><div class="v3-stat-grid"><div><small>直近 '+t.latestCount+'件</small><b>'+percent(t.latest)+'</b></div><div><small>比較対象 '+t.previousCount+'件</small><b>'+percent(t.previous)+'</b></div><div><small>全期間 '+t.allCount+'件</small><b>'+percent(t.all)+'</b></div><div><small>勝率・成功率の変化</small><b>'+(t.diff==null?'—':(t.diff>0?'+':'')+t.diff.toFixed(1)+'pt')+'</b></div></div><div class="v3-chart-controls"><label>集計<select class="field" id="v3-trend-range-'+type+'"><option value="match">1試合・1バイトごと</option><option value="day">日別</option><option value="week">週別</option><option value="month">月別</option></select></label><label>表示指標<select class="field" id="v3-trend-metric-'+type+'">'+opts+'</select></label><label>グラフ<select class="field" id="v3-trend-chart-'+type+'"><option value="line">折れ線</option><option value="bar">棒</option></select></label><label>表示範囲<select class="field" id="v3-trend-window-'+type+'"><option value="10">直近10件</option><option value="20">直近20件</option><option value="50">直近50件</option><option value="100">直近100件</option><option value="all">すべて</option></select></label></div><details class="v3-trend-series"><summary>比較する指標を選択</summary><div class="v3-trend-series-grid">'+checks+'</div><p class="muted">複数指標を選ぶと、各指標の最初の値を100として推移を比較します。</p></details><div class="v3-chart-wrap"><canvas id="v3-trend-'+type+'"></canvas></div><h3 class="v3-subtitle">指標別の短期・長期判定</h3><div class="analysis-table-scroll"><table class="analysis-table"><thead><tr><th>指標</th><th>直近</th><th>前20件</th><th>短期</th><th>全期間平均</th><th>長期</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="muted v3-note">短期・長期は独立して判定。デスは少ないほど改善、危険度は増減として表示します。必要データがない指標は判定対象外です。</p></section>';}
 function dimensionRows(records,type,dimension){
  const map=new Map();
+ const add=(name,record)=>{if(!name)return;const key=String(name);if(!map.has(key))map.set(key,[]);map.get(key).push(record);};
  for(const r of records){
   const s=r.summary||{},day=weekdayDateOf(r),timed=hasTimeOf(r)?dateOf(r):null;
-  let value='';
-  if(dimension==='weekday')value=day?weekdays[day.getDay()]+'曜日':null;
-  else if(dimension==='timeband')value=timed?timeBand(timed):null;
-  else if(dimension==='danger')value=finite(s.danger)?String(s.danger)+'%':null;
-  else if(dimension==='king'){
+  if(dimension==='weekday'){if(day)add(weekdays[day.getDay()]+'曜日',r);continue;}
+  if(dimension==='timeband'){if(timed)add(timeBand(timed),r);continue;}
+  if(dimension==='danger'){if(finite(s.danger))add(String(s.danger)+'%',r);continue;}
+  if(dimension==='king'){
    const kings=Array.isArray(s.kingBosses)&&s.kingBosses.length?s.kingBosses.map(x=>x?.name).filter(Boolean):(s.bossName?[s.bossName]:[]);
-   for(const name of new Set(kings)){if(!map.has(name))map.set(name,[]);map.get(name).push(r);}
+   for(const name of new Set(kings))add(name,r);
    continue;
-  }else value=s[dimension]||null;
-  if(!value)continue;
-  if(!map.has(value))map.set(value,[]);
-  map.get(value).push(r);
+  }
+  if(dimension==='enemy'){
+   const enemies=Array.isArray(s.bossEnemies)&&s.bossEnemies.length?s.bossEnemies.map(x=>x?.name).filter(Boolean):(Array.isArray(s.bosses)?s.bosses.filter(x=>!['シャケ','コジャケ'].includes(x)):[]);
+   for(const name of new Set(enemies))add(name,r);
+   continue;
+  }
+  add(s[dimension],r);
  }
  return [...map].map(([name,items])=>({name,items,count:items.length,rate:rate(items,type),avgKills:type==='battle'?avg(items,'kills'):avg(items,'goldEggs'),avgDeaths:avg(items,'deaths'),avgSpecials:avg(items,'specials'),avgRed:avg(items,'powerEggs'),avgBoss:avg(items,'bossDefeats')})).filter(x=>x.count>=5&&x.rate!==null).sort((a,b)=>b.rate-a.rate||b.count-a.count||String(a.name).localeCompare(String(b.name),'ja'));
-}function rankPreferences(){return read(RANK_KEY,{common:'all',dimensions:{},limits:{}});}
+}
+function rankPreferences(){return read(RANK_KEY,{common:'all',dimensions:{},limits:{}});}
 function periodRecords(records,period){
  if(!period||period==='all')return records;
  const days=period==='7d'?7:period==='30d'?30:90,cut=Date.now()-days*86400000;
@@ -289,7 +293,9 @@ export async function mountAnalysisV3(){
 function showPopup(n){
  let root=document.getElementById('v3-popup-root');if(!root){root=document.createElement('div');root.id='v3-popup-root';document.body.appendChild(root);}
  root.innerHTML='<div class="v3-popup-backdrop"><div class="v3-popup"><div class="v3-popup-head"><span class="v3-priority '+esc(n.priority)+'">'+PRIORITIES[n.priority]+'</span><button data-v3-popup-close aria-label="閉じる">×</button></div><b>'+esc(n.title)+'</b><p>'+esc(n.message)+'</p><small>'+esc(new Date(n.updatedAt).toLocaleString('ja-JP'))+'</small></div></div>';
- const close=()=>{root.innerHTML='';showNextPopup();};
+ const close=()=>{document.removeEventListener('keydown',onKeyDown);root.innerHTML='';showNextPopup();};
+ const onKeyDown=e=>{if(e.key==='Escape'){e.preventDefault();close();}};
+ document.addEventListener('keydown',onKeyDown);
  root.querySelector('[data-v3-popup-close]').onclick=close;
  root.querySelector('.v3-popup-backdrop').addEventListener('click',e=>{if(e.target===e.currentTarget)close();});
 }
@@ -297,12 +303,65 @@ function showNextPopup(){const s=settings(),q=queue();if(document.querySelector(
 function playSound(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C(),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.12,c.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.22);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.23);o.onended=()=>c.close();}catch{}}
 function addNotice(type,target,title,message,priority){const s=settings();if(!s.enabled||s.pauseManual||s.pauseUntil&&Date.now()<s.pauseUntil||s.types[String(type)]===false)return null;const h=history(),same=h.find(x=>x.type===type&&x.target===target&&x.message===message);if(same){same.count=(same.count||1)+1;same.updatedAt=Date.now();same.read=false;saveHistory(h);return same;}const n={id:crypto.randomUUID(),type,target,title,message,priority:s.priorities[String(type)]||priority||'medium',count:1,createdAt:Date.now(),updatedAt:Date.now(),read:false};h.push(n);saveHistory(h);const q=queue();if(q.length<10)q.push(n);saveQueue(q);if(s.sound&&s.soundPriority[n.priority]!==false)playSound();showNextPopup();return n;}
 function snapshot(records,type){
- const groups={};for(const dim of (type==='battle'?['weapon','stage','rule','weekday','timeband']:['stage','danger','king','enemy'])){groups[dim]={};for(const row of dimensionRows(records,type,dim))groups[dim][row.name]={rate:row.rate,count:row.count};}
+ const dimensions=type==='battle'?['weapon','stage','rule','weekday','timeband']:['stage','king','enemy'];
+ const groups={};
+ for(const dim of dimensions){
+  groups[dim]={};
+  for(const row of dimensionRows(records,type,dim))groups[dim][row.name]={rate:row.rate,count:row.count};
+ }
  const entries=Object.entries(groups);
- return {rate:rate(records,type),current:currentStreak(records,type)?.count||0,currentResult:currentStreak(records,type)?.result||'',groups,top:Object.fromEntries(entries.map(([k,v])=>[k,Object.entries(v).sort((a,b)=>b[1].rate-a[1].rate).slice(0,10).map(x=>x[0])])),bottom:Object.fromEntries(entries.map(([k,v])=>[k,Object.entries(v).sort((a,b)=>a[1].rate-b[1].rate).slice(0,10).map(x=>x[0])]))};
+ return {
+  rate:rate(records,type),
+  current:currentStreak(records,type)?.count||0,
+  currentResult:currentStreak(records,type)?.result||'',
+  groups,
+  top:Object.fromEntries(entries.map(([key,items])=>[key,Object.entries(items).sort((a,b)=>b[1].rate-a[1].rate||b[1].count-a[1].count).slice(0,10).map(x=>x[0])])),
+  bottom:Object.fromEntries(entries.map(([key,items])=>[key,Object.entries(items).sort((a,b)=>a[1].rate-b[1].rate||b[1].count-a[1].count).slice(0,10).map(x=>x[0])]))
+ };
 }
-function significant(oldValue,newValue,absolute,relative){if(!finite(oldValue)||!finite(newValue)||Number(oldValue)===0)return false;const diff=Number(newValue)-Number(oldValue);return Math.abs(diff)>=absolute&&Math.abs(diff)/Math.abs(Number(oldValue))*100>=relative;}
-export async function evaluateNotifications({battles=[],salmons=[],saved=0}={}){if(!saved)return;const s=settings(),old=read(SNAPSHOT_KEY,null),now={battle:snapshot(battles,'battle'),salmon:snapshot(salmons,'salmon')};if(!old){write(SNAPSHOT_KEY,now);return;}if(s.enabled&&!s.pauseManual&&!(s.pauseUntil&&Date.now()<s.pauseUntil)){const check=(type,oldS,newS)=>{const label=type===1?'バトル':type===7?'サーモンラン':'';if(newS.current>oldS.current&&newS.currentResult===oldS.currentResult)addNotice(type===1?0:6,label+'の連続記録',label+'の連続記録が更新',String(newS.current)+'件の'+(type===1?(newS.currentResult==='WIN'?'連勝':'連敗'):(newS.currentResult==='success'?'連続成功':'連続失敗'))+'になりました。');if(significant(oldS.rate,newS.rate,type===1?5:10,5))addNotice(type===1?1:7,label+'全体',label+'の'+(type===1?'勝率':'成功率')+'が大きく変化',percent(oldS.rate)+' → '+percent(newS.rate), 'medium');for(const [dim,idx] of [['weapon',2],['stage',3],['rule',4],['weekday',5],['timeband',5],['danger',8],['king',8]]){if(!newS.groups[dim])continue;for(const [name,value] of Object.entries(newS.groups[dim])){const before=oldS.groups?.[dim]?.[name];if(before&&before.count>=5&&value.count>=5&&significant(before.rate,value.rate,dim==='weekday'||dim==='timeband'?15:dim==='king'?20:10,5))addNotice(idx,name,dim==='weapon'?'ブキ成績が変化':dim==='stage'?'ステージ成績が変化':dim==='rule'?'ルール成績が変化':dim==='weekday'||dim==='timeband'?'曜日・時間帯成績が変化': 'オカシラ・オオモノ成績が変化',name+'：'+percent(before.rate)+' → '+percent(value.rate),'medium');}}for(const [dim,items] of Object.entries(newS.top)){const before=oldS.top?.[dim]||[];for(const name of items){if(!before.includes(name))addNotice(9,dim+':'+name,'得意・苦手ランキングが変化',name+'がランキングTOP10に入りました。','low');}}};check(1,old.battle,now.battle);check(7,old.salmon,now.salmon);}write(SNAPSHOT_KEY,now);}
+function significant(oldValue,newValue,absolute,relative){
+ if(!finite(oldValue)||!finite(newValue))return false;
+ const oldNumber=Number(oldValue),newNumber=Number(newValue),diff=Math.abs(newNumber-oldNumber);
+ const relativeChange=oldNumber===0?(newNumber===0?0:Infinity):diff/Math.abs(oldNumber)*100;
+ return diff>=absolute&&relativeChange>=relative;
+}
+export async function evaluateNotifications({battles=[],salmons=[],saved=0}={}){
+ if(!saved)return;
+ const s=settings(),old=read(SNAPSHOT_KEY,null),now={battle:snapshot(battles,'battle'),salmon:snapshot(salmons,'salmon')};
+ if(!old||!old.battle||!old.salmon){write(SNAPSHOT_KEY,now);return;}
+ if(s.enabled&&!s.pauseManual&&!(s.pauseUntil&&Date.now()<s.pauseUntil)){
+  const check=(type,oldS,newS)=>{
+   const battle=type==='battle',streakType=battle?0:6,rateType=battle?1:7,label=battle?'バトル':'サーモンラン';
+   const changedStreak=newS.current>0&&(oldS.current===0||newS.currentResult!==oldS.currentResult||newS.current>oldS.current);
+   if(changedStreak){
+    const result=battle?(newS.currentResult==='WIN'?'連勝':'連敗'):(newS.currentResult==='success'?'連続成功':'連続失敗');
+    addNotice(streakType,label+'の連続記録',label+'の連続記録が更新',String(newS.current)+'件の'+result+'になりました。');
+   }
+   if(significant(oldS.rate,newS.rate,battle?5:10,5))addNotice(rateType,label+'全体',label+'の'+(battle?'勝率':'成功率')+'が大きく変化',percent(oldS.rate)+' → '+percent(newS.rate),'medium');
+   const dimensions=battle?[['weapon',2,10],['stage',3,10],['rule',4,10],['weekday',5,15],['timeband',5,15]]:[['stage',3,10],['king',8,20],['enemy',8,20]];
+   for(const [dim,index,threshold] of dimensions){
+    for(const [name,value] of Object.entries(newS.groups[dim]||{})){
+     const before=oldS.groups?.[dim]?.[name];
+     if(before&&before.count>=5&&value.count>=5&&significant(before.rate,value.rate,threshold,5)){
+      const title=dim==='weapon'?'ブキ成績が変化':dim==='stage'?'ステージ成績が変化':dim==='rule'?'ルール成績が変化':dim==='weekday'||dim==='timeband'?'曜日・時間帯成績が変化':'オカシラ・オオモノ成績が変化';
+      addNotice(index,dim+':'+name,title,name+'：'+percent(before.rate)+' → '+percent(value.rate),'medium');
+     }
+    }
+   }
+   for(const [dim,items] of Object.entries(newS.top||{})){
+    const before=oldS.top?.[dim]||[];
+    for(const name of items)if(!before.includes(name))addNotice(9,dim+':'+name+':top','得意ランキングが変化',name+'が得意ランキングTOP10に入りました。','low');
+   }
+   for(const [dim,items] of Object.entries(newS.bottom||{})){
+    const before=oldS.bottom?.[dim]||[];
+    for(const name of items)if(!before.includes(name))addNotice(9,dim+':'+name+':bottom','苦手ランキングが変化',name+'が苦手ランキングTOP10に入りました。','low');
+   }
+  };
+  check('battle',old.battle,now.battle);
+  check('salmon',old.salmon,now.salmon);
+ }
+ write(SNAPSHOT_KEY,now);
+}
 function notificationSettingsHTML(s,section='basic'){
  const tabs=[['basic','基本'],['types','種類別'],['priority','優先度'],['pause','一時停止']];
  const nav='<div class="v3-settings-tabs">'+tabs.map(([id,label])=>'<button type="button" class="button '+(section===id?'primary':'subtle')+'" data-v3-settings-tab="'+id+'" aria-pressed="'+(section===id?'true':'false')+'">'+label+'</button>').join('')+'</div>';
