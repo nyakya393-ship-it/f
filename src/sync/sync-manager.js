@@ -1,5 +1,6 @@
 import {get,put,getRecordsPage,mergeCloudRecords} from '../database/database.js';
 import {getSupabaseClient} from '../cloud/supabase-client.js';
+import {syncUserSettings} from './settings-sync.js';
 
 const PAGE_SIZE=100;
 const MIGRATION_PREFIX='cloud-migration-v1:';
@@ -81,9 +82,10 @@ export async function syncRecords({onProgress=()=>{}}={}){
   onProgress({stage:'ほかの端末の記録を取り込み中',done:offset,total:offset,downloaded});
   if(rows.length<PAGE_SIZE)break;
  }
+ const settingsResult=await syncUserSettings(user.id);
  const syncedAt=new Date().toISOString();
- await put('meta',{key:syncKey(user.id),value:{syncedAt,uploaded,downloaded,skipped}});
- onProgress({stage:'同期完了',done:downloaded,total:downloaded,uploaded,downloaded});
+ await put('meta',{key:syncKey(user.id),value:{syncedAt,uploaded,downloaded,skipped,settings:settingsResult.direction}});
+ onProgress({stage:'同期完了',done:downloaded,total:downloaded,uploaded,downloaded,settings:settingsResult.direction});
  window.dispatchEvent(new CustomEvent('records-updated',{detail:{source:'cloud-sync',uploaded,downloaded}}));
- return {uploaded,downloaded,skipped,syncedAt};
+ return {uploaded,downloaded,skipped,syncedAt,settings:settingsResult.direction};
 }
