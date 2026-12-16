@@ -250,6 +250,18 @@ create policy "account_deletion_update_own" on public.account_deletion_requests
 for update to authenticated using (user_id = (select auth.uid()))
 with check (user_id = (select auth.uid()));
 
+-- Explicit Data API privileges; RLS policies above remain the row-level boundary.
+grant usage on schema public to authenticated;
+grant select, update on public.profiles to authenticated;
+grant select, insert, update on public.records to authenticated;
+grant select, insert, update on public.user_settings to authenticated;
+grant select, insert, update, delete on public.devices to authenticated;
+grant select, insert on public.sync_changes to authenticated;
+grant select, insert, update on public.sync_conflicts to authenticated;
+grant select, insert, update, delete on public.backups to authenticated;
+grant select, insert on public.deletion_history to authenticated;
+grant select, insert, update on public.account_deletion_requests to authenticated;
+
 insert into storage.buckets (id, name, public)
 values ('horagai-backups', 'horagai-backups', false)
 on conflict (id) do update set public = false;
