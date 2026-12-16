@@ -150,31 +150,77 @@ function trendPanel(records,type){const t=compareTrend(records,type),metrics=tre
 function dimensionRows(records,type,dimension){
  const map=new Map();
  for(const r of records){
-  const s=r.summary||{},d=dateOf(r);let value='';
-  if(dimension==='weekday')value=d?weekdays[d.getDay()]+'曜日':null;
-  else if(dimension==='timeband')value=d?timeBand(d):null;
+  const s=r.summary||{},day=weekdayDateOf(r),timed=hasTimeOf(r)?dateOf(r):null;
+  let value='';
+  if(dimension==='weekday')value=day?weekdays[day.getDay()]+'曜日':null;
+  else if(dimension==='timeband')value=timed?timeBand(timed):null;
   else if(dimension==='danger')value=finite(s.danger)?String(s.danger)+'%':null;
-  else if(dimension==='king')value=s.bossName||null;
-  else if(dimension==='enemy'){for(const name of (s.bosses||[])){if(!map.has(name))map.set(name,[]);map.get(name).push(r);}continue;}
-  else value=s[dimension]||null;
-  if(!value)continue;if(!map.has(value))map.set(value,[]);map.get(value).push(r);
+  else if(dimension==='king'){
+   const kings=Array.isArray(s.kingBosses)&&s.kingBosses.length?s.kingBosses.map(x=>x?.name).filter(Boolean):(s.bossName?[s.bossName]:[]);
+   for(const name of new Set(kings)){if(!map.has(name))map.set(name,[]);map.get(name).push(r);}
+   continue;
+  }else value=s[dimension]||null;
+  if(!value)continue;
+  if(!map.has(value))map.set(value,[]);
+  map.get(value).push(r);
  }
- return [...map].map(([name,items])=>({name,items,count:items.length,rate:rate(items,type),avgKills:type==='battle'?avg(items,'kills'):avg(items,'goldEggs'),avgDeaths:avg(items,'deaths'),avgSpecials:avg(items,'specials'),avgRed:avg(items,'powerEggs'),avgBoss:avg(items,'bossDefeats')})).filter(x=>x.count>=5&&x.rate!==null).sort((a,b)=>b.rate-a.rate||b.count-a.count);
-}
-function rankPreferences(){return read(RANK_KEY,{common:'all',dimensions:{},limits:{}});}function periodRecords(records,period){if(!period||period==='all')return records;const days=period==='7d'?7:period==='30d'?30:90,cut=Date.now()-days*86400000;return records.filter(r=>{const d=dateOf(r);return d&&d.getTime()>=cut;});}
-function rankPanel(records,type){const prefs=rankPreferences(),dims=type==='battle'?[['weapon','ブキ'],['stage','ステージ'],['rule','ルール'],['weekday','曜日'],['timeband','時間帯']]:[['stage','ステージ'],['danger','危険度'],['king','オカシラ'],['enemy','オオモノ']],pl={all:'全期間','7d':'直近7日','30d':'直近30日','90d':'直近90日'};const panels=dims.map(([key,label])=>{const id=type+':'+key,period=prefs.dimensions?.[id]||prefs.common||'all',limit=prefs.limits?.[id]||'10',filtered=periodRecords(records,period),rows=dimensionRows(filtered,type,key),n=limit==='all'?rows.length:Number(limit),top=rows.slice(0,n),bottom=[...rows].reverse().slice(0,n),make=list=>list.map(x=>{const rank=rows.findIndex(y=>y.name===x.name)+1;return '<button class="v3-rank-row" data-v3-rank="'+esc(key)+'" data-v3-name="'+esc(x.name)+'" data-v3-type="'+type+'" data-v3-period="'+period+'"><span>'+rank+'. '+esc(x.name)+'</span><b>'+percent(x.rate)+'</b><small>'+x.count+'件 ・ '+(type==='battle'?'平均K '+num(x.avgKills)+' / D '+num(x.avgDeaths):'平均金 '+num(x.avgKills)+' / 赤 '+num(x.avgRed))+'</small></button>';}).join('');return '<div class="v3-rank-card"><div class="v3-rank-head"><h3>'+label+'</h3><div class="v3-rank-controls"><label>期間<select class="field" data-v3-rank-period="'+id+'">'+Object.entries(pl).map(([v,l])=>'<option value="'+v+'" '+(period===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label><label>件数<select class="field" data-v3-rank-limit="'+id+'">'+[['10','TOP10'],['20','TOP20'],['all','すべて']].map(([v,l])=>'<option value="'+v+'" '+(limit===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label></div></div><p class="muted v3-rank-period-note">'+pl[period]+' ・ 対象 '+filtered.length+'件</p><div class="v3-rank-columns"><div><b class="v3-rank-caption">得意</b>'+(make(top)||'<p class="muted">対象データなし</p>')+'</div><div><b class="v3-rank-caption">苦手</b>'+(make(bottom)||'<p class="muted">対象データなし</p>')+'</div></div></div>';}).join('');return '<section class="card analysis-section v3-section"><div class="analysis-section-head"><div><h2>得意・苦手ランキング</h2><p class="muted">5件未満は除外、5～9件は参考値、10件以上は通常値。期間と表示件数はランキングごとに変更できます。</p></div></div><div class="v3-rank-common"><label>共通期間<select class="field" data-v3-rank-common><option value="all" '+((prefs.common||'all')==='all'?'selected':'')+'>全期間</option><option value="7d" '+(prefs.common==='7d'?'selected':'')+'>直近7日</option><option value="30d" '+(prefs.common==='30d'?'selected':'')+'>直近30日</option><option value="90d" '+(prefs.common==='90d'?'selected':'')+'>直近90日</option></select></label><small>各ランキングで個別に期間を上書きできます。</small></div>'+panels+'</section>';}
-function rankDetail(records,type,dimension,name){
- const rows=records.filter(r=>{
-  const s=r.summary||{},d=dateOf(r);let v=dimension==='weekday'?(d?weekdays[d.getDay()]+'曜日':''):dimension==='timeband'?(d?timeBand(d):''):dimension==='danger'?(finite(s.danger)?String(s.danger)+'%':''):dimension==='king'?s.bossName:dimension==='enemy'?(s.bosses||[]).includes(name)?name:'':s[dimension];
-  return String(v||'')===name;
- });
- const lines=rows.slice().sort((a,b)=>(dateOf(b)?.getTime()||0)-(dateOf(a)?.getTime()||0)).slice(0,50).map(r=>{
-  const s=r.summary||{},d=dateOf(r),extra=type==='battle'?'K '+num(s.kills,0)+' / D '+num(s.deaths,0)+' / A '+num(s.assists,0)+' / SP '+num(s.specials,0)+' / 塗り '+num(s.paint,0):'金 '+num(s.goldEggs,0)+' / 赤 '+num(s.powerEggs,0)+' / 救助 '+num(s.rescues,0)+' / デス '+num(s.deaths,0)+' / 撃破 '+num(s.bossDefeats,0);
-  return '<div class="v3-history-row"><span>'+esc(d?.toLocaleString('ja-JP')||'日時不明')+'</span><b>'+esc(s.stage||'ステージ不明')+'</b><strong>'+esc(type==='battle'?battleOutcome(r)||'対象外':salmonOutcome(r)||'未完了')+'</strong><small>'+extra+'</small></div>';
+ return [...map].map(([name,items])=>({name,items,count:items.length,rate:rate(items,type),avgKills:type==='battle'?avg(items,'kills'):avg(items,'goldEggs'),avgDeaths:avg(items,'deaths'),avgSpecials:avg(items,'specials'),avgRed:avg(items,'powerEggs'),avgBoss:avg(items,'bossDefeats')})).filter(x=>x.count>=5&&x.rate!==null).sort((a,b)=>b.rate-a.rate||b.count-a.count||String(a.name).localeCompare(String(b.name),'ja'));
+}function rankPreferences(){return read(RANK_KEY,{common:'all',dimensions:{},limits:{}});}
+function periodRecords(records,period){
+ if(!period||period==='all')return records;
+ const days=period==='7d'?7:period==='30d'?30:90,cut=Date.now()-days*86400000;
+ return records.filter(r=>{const d=weekdayDateOf(r);return d&&d.getTime()>=cut;});
+}function rankPanel(records,type){
+ const prefs=rankPreferences(),dims=type==='battle'?[['weapon','ブキ'],['stage','ステージ'],['rule','ルール'],['weekday','曜日'],['timeband','時間帯']]:[['stage','ステージ'],['danger','危険度'],['king','オカシラ']];
+ const pl={all:'全期間','7d':'直近7日','30d':'直近30日','90d':'直近90日'};
+ const panels=dims.map(([key,label])=>{
+  const id=type+':'+key,period=prefs.dimensions?.[id]||prefs.common||'all',limit=prefs.limits?.[id]||'10',filtered=periodRecords(records,period),rows=dimensionRows(filtered,type,key),n=limit==='all'?rows.length:Number(limit);
+  const top=rows.slice(0,n),bottom=[...rows].sort((a,b)=>a.rate-b.rate||b.count-a.count||String(a.name).localeCompare(String(b.name),'ja')).slice(0,n);
+  const make=(list,orderedRows)=>list.map(x=>{
+   const index=orderedRows.findIndex(y=>y.name===x.name),rank=orderedRows.findIndex(y=>Math.abs(y.rate-x.rate)<1e-9)+1;
+   const caution=x.count<10?'<em class="v3-rank-sample">参考値</em>':'';
+   return '<button class="v3-rank-row" data-v3-rank="'+esc(key)+'" data-v3-name="'+esc(x.name)+'" data-v3-type="'+type+'" data-v3-period="'+period+'"><span><b class="v3-rank-position">'+rank+'位</b> '+esc(x.name)+caution+'</span><b>'+percent(x.rate)+'</b><small>'+x.count+'件 ・ '+(type==='battle'?'平均K '+num(x.avgKills)+' / D '+num(x.avgDeaths)+' / SP '+num(x.avgSpecials):'平均金 '+num(x.avgKills)+' / 赤 '+num(x.avgRed)+' / 撃破 '+num(x.avgBoss))+'</small></button>';
+  }).join('');
+  return '<div class="v3-rank-card"><div class="v3-rank-head"><h3>'+label+'</h3><div class="v3-rank-controls"><label>期間<select class="field" data-v3-rank-period="'+id+'">'+Object.entries(pl).map(([v,l])=>'<option value="'+v+'" '+(period===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label><label>件数<select class="field" data-v3-rank-limit="'+id+'">'+[['10','TOP10'],['20','TOP20'],['all','すべて']].map(([v,l])=>'<option value="'+v+'" '+(limit===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label></div></div><p class="muted v3-rank-period-note">'+pl[period]+' ・ 対象 '+filtered.length+'件</p><div class="v3-rank-columns"><div><b class="v3-rank-caption">得意（高い順）</b>'+(make(top,top)||'<p class="muted">対象データなし</p>')+'</div><div><b class="v3-rank-caption">苦手（低い順）</b>'+(make(bottom,bottom)||'<p class="muted">対象データなし</p>')+'</div></div></div>';
  }).join('');
- return '<div class="v3-modal-head"><div><h2>'+esc(name)+'</h2><p>'+rows.length+'件 ・ '+(type==='battle'?'勝率 ':'成功率 ')+percent(rate(rows,type))+'</p></div><button class="icon-button" data-v3-close>×</button></div><div class="v3-detail-list">'+(lines||'<p class="muted">記録がありません。</p>')+'</div>';
-}
-function comparisonChoices(records,type,dimension){
+ return '<section class="card analysis-section v3-section"><div class="analysis-section-head"><div><h2>得意・苦手ランキング</h2><p class="muted">5件未満は除外、5～9件は参考値、10件以上は通常値。同率は同じ順位として次の順位を飛ばします。期間と表示件数はランキングごとに変更できます。</p></div></div><div class="v3-rank-common"><label>共通期間<select class="field" data-v3-rank-common><option value="all" '+((prefs.common||'all')==='all'?'selected':'')+'>全期間</option><option value="7d" '+(prefs.common==='7d'?'selected':'')+'>直近7日</option><option value="30d" '+(prefs.common==='30d'?'selected':'')+'>直近30日</option><option value="90d" '+(prefs.common==='90d'?'selected':'')+'>直近90日</option></select></label><small>各ランキングで個別に期間を上書きできます。</small></div>'+panels+'</section>';
+}function rankDetail(records,type,dimension,name){
+ const matches=r=>{
+  const s=r.summary||{},day=weekdayDateOf(r),timed=hasTimeOf(r)?dateOf(r):null;
+  if(dimension==='weekday')return !!day&&weekdays[day.getDay()]+'曜日'===name;
+  if(dimension==='timeband')return !!timed&&timeBand(timed)===name;
+  if(dimension==='danger')return finite(s.danger)&&String(s.danger)+'%'===name;
+  if(dimension==='king')return (Array.isArray(s.kingBosses)&&s.kingBosses.length?s.kingBosses.some(x=>x?.name===name):s.bossName===name);
+  return String(s[dimension]||'')===name;
+ };
+ const rows=records.filter(matches).sort((a,b)=>(weekdayDateOf(b)?.getTime()||0)-(weekdayDateOf(a)?.getTime()||0));
+ const valid=rows.filter(r=>type==='battle'?validBattle(r):salmonOutcome(r)!==null);
+ const metrics=type==='battle'?[['平均K','kills'],['平均D','deaths'],['平均A','assists'],['平均SP','specials'],['平均塗り','paint']]:[['平均金イクラ','goldEggs'],['平均赤イクラ','powerEggs'],['平均救助','rescues'],['平均デス','deaths'],['平均危険度','danger'],['平均オオモノ撃破','bossDefeats']];
+ const stats='<div><small>記録数</small><b>'+rows.length+'件</b></div><div><small>勝率・成功率</small><b>'+percent(rate(rows,type))+'</b></div><div><small>有効結果</small><b>'+valid.length+'件</b></div>'+metrics.map(([label,key])=>'<div><small>'+label+'</small><b>'+num(avg(rows,key))+'</b></div>').join('');
+ const breakdownKeys=type==='battle'?[['mode','モード'],['rule','ルール'],['stage','ステージ']]:[['kind','バイトの種類'],['stage','ステージ'],['danger','危険度']];
+ const breakdown=breakdownKeys.map(([key,label])=>{
+  const groups=new Map();for(const r of rows){const value=r.summary?.[key];if(value===null||value===undefined||value==='')continue;const k=key==='danger'?String(value)+'%':String(value);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);}
+  const list=[...groups].sort((a,b)=>b[1].length-a[1].length).map(([k,items])=>'<div class="v3-rank-breakdown-row"><span>'+esc(k)+'</span><b>'+items.length+'件</b><small>'+(type==='battle'?'勝率 ':'成功率 ')+percent(rate(items,type))+'</small></div>').join('');
+  return list?'<h3 class="v3-subtitle">'+label+'別</h3><div class="v3-rank-breakdown">'+list+'</div>':'';
+ }).join('');
+ let extra='';
+ if(type==='battle'){
+  const awards=new Map();for(const r of rows)for(const award of r.summary?.awards||[])awards.set(award,(awards.get(award)||0)+1);
+  const awardRows=[...awards].sort((a,b)=>b[1]-a[1]).map(([label,count])=>'<div class="v3-rank-breakdown-row"><span>'+esc(label)+'</span><b>'+count+'回</b></div>').join('');
+  extra=awardRows?'<h3 class="v3-subtitle">表彰の獲得回数</h3><div class="v3-rank-breakdown">'+awardRows+'</div>':'';
+ }else if(dimension==='king'){
+  const known=rows.map(r=>(r.summary?.kingBosses||[]).find(x=>x?.name===name)).filter(Boolean),judged=known.filter(x=>typeof x.success==='boolean'),wins=judged.filter(x=>x.success).length;
+  extra='<h3 class="v3-subtitle">オカシラ討伐結果</h3><div class="v3-stat-grid"><div><small>討伐成功</small><b>'+wins+'件</b></div><div><small>判定あり</small><b>'+judged.length+'件</b></div><div><small>成功率</small><b>'+percent(judged.length?wins/judged.length*100:null)+'</b></div></div>';
+ }
+ const lines=rows.slice(0,50).map(r=>{
+  const s=r.summary||{},d=weekdayDateOf(r),stamp=d?d.toLocaleString('ja-JP'):'日時不明',result=type==='battle'?battleOutcome(r)||'対象外':salmonOutcome(r)==='success'?'成功':salmonOutcome(r)==='failure'?'失敗':'未完了';
+  const values=type==='battle'?'K '+num(s.kills,0)+' / D '+num(s.deaths,0)+' / A '+num(s.assists,0)+' / SP '+num(s.specials,0)+' / 塗り '+num(s.paint,0):'金 '+num(s.goldEggs,0)+' / 赤 '+num(s.powerEggs,0)+' / 救助 '+num(s.rescues,0)+' / デス '+num(s.deaths,0)+' / 撃破 '+num(s.bossDefeats,0);
+  const waves=type==='salmon'?(s.waves||[]).map(w=>'W'+w.waveNumber+' 納品 '+num(w.delivered,0)+'/'+num(w.quota,0)+' '+({0:'干潮',1:'通常潮',2:'満潮'}[w.tide]||'潮位不明')+(w.specialWave?' '+w.specialWave:'')).join(' ・ '):'';
+  return '<div class="v3-history-row"><span>'+esc(stamp)+'</span><b>'+esc(s.stage||'ステージ不明')+'</b><strong>'+esc(result)+'</strong><small>'+values+(waves?' ・ '+esc(waves):'')+'</small></div>';
+ }).join('');
+ const omitted=rows.length>50?'<p class="muted v3-note">最新50件を表示中（全'+rows.length+'件）。</p>':'';
+ return '<div class="v3-modal-head"><div><h2>'+esc(name)+'</h2><p>'+rows.length+'件 ・ '+(type==='battle'?'バトル':'サーモンラン')+'の詳細</p></div><button class="icon-button" data-v3-close>×</button></div><div class="v3-stat-grid">'+stats+'</div>'+breakdown+extra+'<h3 class="v3-subtitle">最近の記録（新しい順）</h3><div class="v3-detail-list">'+(lines||'<p class="muted">記録がありません。</p>')+'</div>'+omitted;
+}function comparisonChoices(records,type,dimension){
  if(dimension==='period')return ['全期間','直近7日','直近30日','直近90日'];
  const values=new Set();
  for(const r of records){const s=r.summary||{},d=weekdayDateOf(r),timed=hasTimeOf(r)?dateOf(r):null;let v=dimension==='weekday'?(d?weekdays[d.getDay()]+'曜日':null):dimension==='timeband'?(timed?timeBand(timed):null):dimension==='danger'?(finite(s.danger)?String(s.danger)+'%':null):dimension==='king'?s.bossName:dimension==='enemy'?(s.bosses||[]):s[dimension];if(Array.isArray(v))v.forEach(x=>x&&values.add(x));else if(v)values.add(v);}
