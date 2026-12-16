@@ -1,4 +1,4 @@
 Horagai Bay Viewer
-Version: 2.5.1
+Version: 2.5.2
 Build: 2026-12-16
-Status: Analysis 3.0 ranking accuracy, detail trends, weekday breakdown, and date-only period support
+Status: Saved comparisons recalculate from current records; all comparison dimensions and multi-king salmonid records supported
