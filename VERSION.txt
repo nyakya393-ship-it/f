@@ -1,4 +1,4 @@
 Horagai Bay Viewer
-Version: 2.0.1
+Version: 2.0.2
 Build: 2026-12-16
-Status: Analysis 2.0.1 ranking layout update
+Status: All analysis sections link to full rankings
