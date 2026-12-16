@@ -36,7 +36,8 @@ export async function syncUserSettings(userId){
  if(readError)throw readError;
  const local=readLocal();
  const saved=await get('meta',metaKey(userId));
- const localUpdated=saved?.value||localStorage.getItem(PENDING_KEY)||null;
+ const pending=localStorage.getItem(PENDING_KEY)||null;
+ const localUpdated=(Date.parse(pending)||0)>(Date.parse(saved?.value)||0)?pending:(saved?.value||pending);
  if(!remote){
   const {error}=await client.from('user_settings').upsert({user_id:userId,settings:local});
   if(error)throw error;
