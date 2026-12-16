@@ -6,10 +6,10 @@ This guide describes the first Supabase setup for the account/cloud-sync work. T
 
 The repository is a static GitHub Pages app. It cannot safely hold a Supabase service-role key or perform privileged account administration. Browser code may use only the Supabase project URL and its publishable/anon key, protected by Row Level Security (RLS).
 
-The migration in `supabase/migrations/202612160001_initial_cloud_schema.sql` creates the first user-scoped schema and a private backup bucket. The development branch now includes a resumable first-time local-record upload in `src/sync/local-migration.js`. This is a one-way initial copy only; it is not yet the ongoing two-way sync engine. Account deletion, backup scheduling, device revocation, and recovery codes still require trusted server-side functions/Worker described below.
+The migration in `supabase/migrations/202612160001_initial_cloud_schema.sql` creates the first user-scoped schema and a private backup bucket. The development branch now includes a resumable first-time local-record upload in `src/sync/local-migration.js`. The account screen also includes a manual two-way record merge in `src/sync/sync-manager.js`: new local hashes are uploaded and remote records are added to IndexedDB without overwriting local records. This first sync implementation is manual and record-focused; automatic background sync, settings sync, cloud deletion propagation, and per-record conflict UI are not yet implemented. Account deletion, backup scheduling, device revocation, and recovery codes still require trusted server-side functions/Worker described below.
 
 
-The account screen and auth calls are now wired on the development branch. The app uses a pinned `@supabase/supabase-js` UMD build (`2.120.1`), loaded only when cloud account features are opened. This keeps normal local browsing independent of the cloud SDK; sign-in and cloud operations still require a network connection. Set `supabaseUrl` and `supabasePublishableKey` in `src/cloud/config.js` only after creating the project and applying the migration.
+The account screen, auth calls, resumable first-time migration, and manual record sync are wired on the development branch. The app uses a pinned `@supabase/supabase-js` UMD build (`2.120.1`), loaded only when cloud account features are opened. This keeps normal local browsing independent of the cloud SDK; sign-in and cloud operations still require a network connection. Set `supabaseUrl` and `supabasePublishableKey` in `src/cloud/config.js` only after creating the project and applying the migration.
 
 ## Supabase project setup
 
@@ -56,4 +56,4 @@ These operations should be implemented in authenticated Supabase Edge Functions 
 - Upload in 100-record batches; persist a per-user checkpoint in IndexedDB and verify each batch by content hash before advancing progress. Check the final server-side record count before marking migration complete.
 - On retry, resume from the last successfully verified record. Never clear or rewrite local records as a side effect of upload, sync, logout, or cloud deletion.
 - When a record conflicts, preserve both versions and pause only that record until the user resolves it.
-- Do not begin ordinary two-way sync until initial migration has been verified.
+- Manual record sync is blocked until the per-user initial migration marker is complete. It merges immutable records by content hash and does not overwrite local rows.
