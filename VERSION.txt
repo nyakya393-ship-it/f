@@ -1,4 +1,4 @@
 Horagai Bay Viewer
-Version: 2.5.7
-Build: 2026-12-16
-Status: Notification backup restore validation and rollback hardened; advanced analysis documentation updated
+Version: 2.0.0
+Build: 2026-12-17
+Status: Horagai Bay Viewer 2.0 local-first feature implementation
