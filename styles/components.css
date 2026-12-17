@@ -165,3 +165,7 @@
 
 /* Favorite record controls */
 .favorite-toggle{color:var(--muted);flex:none}.favorite-toggle.active{color:#e6a817}.favorite-toggle.active .material-symbols-rounded{font-variation-settings:'FILL' 1}.favorite-filter-option{display:flex;align-items:center;gap:8px;margin-top:12px;padding:9px 10px;border-radius:9px;background:var(--surface-2);font-size:12px;font-weight:700;cursor:pointer}.favorite-filter-option input{accent-color:var(--accent)}
+
+
+/* Keep Salmon Run detail header controls visible on narrow screens */
+.detail-top{min-width:0}.detail-top>.favorite-toggle{display:grid;visibility:visible;opacity:1;flex:0 0 40px}.detail-top>div:first-of-type{min-width:0;flex:1}
