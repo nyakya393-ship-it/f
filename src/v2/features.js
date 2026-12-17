@@ -149,7 +149,7 @@ async function drawReportChart(s){
   const ok=r=>(!from||dateOf(r)>=from)&&(!to||dateOf(r)<=to),b=reportType==='salmon'?[]:s.records.battle.filter(ok),co=reportType==='battle'?[]:s.records.salmon.filter(ok);
   const wins=b.filter(r=>r.summary?.result==='WIN').length,loss=b.filter(r=>r.summary?.result==='LOSE').length,clears=co.filter(r=>r.summary?.clear).length;
   const avg=(arr,key)=>arr.length?arr.reduce((n,r)=>n+(Number(r.summary?.[key])||0),0)/arr.length:0;
-  const palette=[accent,'#4b9dbe','#8d79bd','#d99a42];
+  const palette=[accent,'#4b9dbe','#8d79bd','#d99a42'];
   let config;
   if(chartType==='pie'){
    const labels=reportType==='salmon'?['成功','失敗']:reportType==='battle'?['WIN','LOSE','その他']:['バトル WIN','バトル LOSE','バイト成功','バイト失敗'];
