@@ -241,7 +241,7 @@ export async function evaluateScheduledReports(s){
 }
 export function renderV2Screen(screen,s){if(screen==='calendar')return calendar(s);if(screen==='reports')return reports(s);return '<div class="v2-page"><h1>画面が見つかりません</h1></div>';}
 export function bindV2Screen(root,s,render){
- const renderKeepingReportDetails=()=>{if(s.screen!=='reports'){render();return;}const states=[...root.querySelectorAll('.v2-details')].map(el=>({summary:el.querySelector('summary')?.textContent?.trim()||'',open:el.open}));render();for(const el of root.querySelectorAll('.v2-details')){const summary=el.querySelector('summary')?.textContent?.trim()||'',saved=states.find(x=>x.summary===summary);if(saved)el.open=saved.open;}};
+ const renderKeepingReportDetails=async()=>{if(s.screen!=='reports'){await render();return;}const states=[...root.querySelectorAll('.v2-details')].map(el=>({summary:el.querySelector('summary')?.textContent?.trim()||'',open:el.open})),scrollY=window.scrollY;await render();for(const el of root.querySelectorAll('.v2-details')){const summary=el.querySelector('summary')?.textContent?.trim()||'',saved=states.find(x=>x.summary===summary);if(saved)el.open=saved.open;}window.scrollTo(0,scrollY);};
  root.onclick=e=>{
   const record=e.target.closest('[data-v2-record]');if(record){const id=record.dataset.v2Record,found=s.records.battle.find(x=>x.id===id)||s.records.salmon.find(x=>x.id===id);if(found)s.tab=found.type==='salmon'?'salmon':'battle';goDetail(id);return;}
   const nav=e.target.closest('[data-v2-nav]');if(nav){s.screen=nav.dataset.v2Nav;render();return;}
