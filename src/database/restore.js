@@ -37,7 +37,8 @@ export async function restoreBackup(file,replace=false,options={}){
    const parsed=parseRecord(raw,entry.filename);
    if(metadata.type!==parsed.type)throw new Error(`記録種類が一致しません：${entry.filename}`);
    seen.add(hash);
-   if(known.has(hash)){duplicates++;continue;}
+   if(selectedTypes&&!selectedTypes.has(parsed.type))continue;
+   if(!replaceTypes&&known.has(hash)){duplicates++;continue;}
    await put('staging',{
     id:`${batchId}:${hash}`,hash,batchId,type:parsed.type,summary:parsed.summary,
     searchText:parsed.searchText,raw,
@@ -50,8 +51,8 @@ export async function restoreBackup(file,replace=false,options={}){
    added++;
   }
   if(seen.size!==manifest.count||seen.size!==manifestByHash.size)throw new Error('バックアップの記録件数が一致しません');
-  if(!added&&!replace){await clearStaging(batchId);return {added:0,duplicates};}
-  await commitStaging(batchId,replace,null,added);
+  if(!added&&!replaceAll&&!replaceTypes){await clearStaging(batchId);return {added:0,duplicates};}
+  await commitStaging(batchId,replaceAll,null,added,()=>false,replaceTypes);
   return {added,duplicates};
  }catch(e){
   await clearStaging(batchId);
