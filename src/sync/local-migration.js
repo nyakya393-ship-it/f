@@ -58,8 +58,14 @@ export async function migrateLocalRecords({onProgress=()=>{},confirm=false}={}){
     source_path:record.sourcePath||null,
     device_key:'initial-migration'
    }));
-   const {error}=await client.from('records').upsert(rows,{onConflict:'user_id,content_hash'});
-   if(error)throw error;
+   const {data:existingRows,error:existingError}=await client.from('records').select('content_hash').eq('user_id',user.id).in('content_hash',rows.map(row=>row.content_hash));
+   if(existingError)throw existingError;
+   const existingHashes=new Set((existingRows||[]).map(row=>row.content_hash));
+   const missingRows=rows.filter(row=>!existingHashes.has(row.content_hash));
+   if(missingRows.length){
+    const {error}=await client.from('records').upsert(missingRows,{onConflict:'user_id,content_hash'});
+    if(error)throw error;
+   }
    const {data:verifiedRows,error:verifyBatchError}=await client.from('records').select('content_hash').eq('user_id',user.id).in('content_hash',rows.map(row=>row.content_hash));
    if(verifyBatchError)throw verifyBatchError;
    const verifiedHashes=new Set((verifiedRows||[]).map(row=>row.content_hash));

@@ -48,9 +48,20 @@ This is a manual integration checklist for the development branch. It requires a
 - [ ] Verify automatic sync is attempted on app startup, return to foreground, network reconnection, and completion of initial migration.
 - [ ] Verify repeated triggers do not start overlapping sync operations.
 
+## Cloud deletion and restore propagation
+
+- [ ] Move a cloud-synced record to Trash on device A; sync and confirm it moves to Trash on device B.
+- [ ] Restore a record from Trash on device B; sync and confirm it returns to the active list on device A.
+- [ ] Permanently delete a trashed record on device A; sync and confirm it disappears from both active records and Trash on device B.
+- [ ] Permanently deleted records retain only a minimal cloud tombstone (content hash/record identity and deletion timestamp); raw JSON and summary fields are cleared.
+- [ ] Delete or restore records while offline; reconnect and confirm the queued operation is applied.
+- [ ] Repeat sync on both devices; confirm operations are idempotent and no deleted record is resurrected.
+- [ ] Queue Trash then Restore while offline; confirm only the final local state is propagated.
+- [ ] Restore a record on one device while another device is offline; sync the offline device and confirm the newer cloud state wins over its stale copy.
+- [ ] Simulate a failed sync after a local deletion; confirm the local record remains in Trash and the pending operation retries later.
+
 ## Known limitations to test around
 
 - Background sync is best-effort; browsers may suspend tabs and do not guarantee execution while the app is closed.
-- Cloud deletion/tombstone propagation is not implemented.
-- Record-level conflict resolution UI is not implemented; records are currently treated as immutable and deduplicated by content hash.
+- Record-level conflict resolution UI is not implemented; records are currently treated as immutable and deduplicated by content hash. If a record's cloud revision changes after a local deletion or restore was queued, the newer cloud revision takes precedence.
 - Backup scheduling, restore UI, device session revocation and account deletion require server-side functions and are not part of this checklist yet.
