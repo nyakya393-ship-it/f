@@ -192,13 +192,22 @@ async function drawReportChart(s){
   window.__hbvReportChart=new window.Chart(canvas,config);
  }catch(error){console.warn('レポートグラフを表示できません',error);}
 }
-function exportReportPNG(s){
- const type=localStorage.getItem('hbv-report-type')||'all',from=localStorage.getItem('hbv-report-from')||'',to=localStorage.getItem('hbv-report-to')||'',size=Number(localStorage.getItem('hbv-report-size')||1200),scale=size/1200,canvas=document.createElement('canvas');canvas.width=size;canvas.height=Math.round(size*.66);const ctx=canvas.getContext('2d');if(!ctx)return;
+async function exportReportPNG(s){
+ const type=localStorage.getItem('hbv-report-type')||'all',from=localStorage.getItem('hbv-report-from')||'',to=localStorage.getItem('hbv-report-to')||'',size=Number(localStorage.getItem('hbv-report-size')||1200),scale=size/1200,theme=localStorage.getItem('hbv-report-theme')||'light',accent=localStorage.getItem('hbv-report-color')||'#ee7042',showBattle=localStorage.getItem('hbv-report-show-battle')!=='false',showSalmon=localStorage.getItem('hbv-report-show-salmon')!=='false',showWin=localStorage.getItem('hbv-report-show-win')!=='false',showSuccess=localStorage.getItem('hbv-report-show-success')!=='false',canvas=document.createElement('canvas');canvas.width=size;canvas.height=Math.round(size*.66);const ctx=canvas.getContext('2d');if(!ctx)return;
  const ok=r=>(!from||dateOf(r)>=from)&&(!to||dateOf(r)<=to),b=type==='salmon'?[]:s.records.battle.filter(ok),co=type==='battle'?[]:s.records.salmon.filter(ok),wins=b.filter(r=>r.summary?.result==='WIN').length,loss=b.filter(r=>r.summary?.result==='LOSE').length,clears=co.filter(r=>r.summary?.clear).length;
- ctx.fillStyle='#f4f6f8';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#20242a';ctx.font='bold '+(34*scale)+'px sans-serif';ctx.fillText('HORAGAI BAY VIEWER',55*scale,70*scale);ctx.font='bold '+(44*scale)+'px sans-serif';ctx.fillText('プレイレポート',55*scale,145*scale);ctx.font=(20*scale)+'px sans-serif';ctx.fillText((from||'全期間')+' ～ '+(to||'現在'),55*scale,190*scale);
- const stats=[['バトル数',b.length],['勝率',rate(wins,wins+loss)+'%'],['バイト回数',co.length],['成功率',rate(clears,co.length)+'%'],['平均キル',b.length?(b.reduce((n,r)=>n+(Number(r.summary?.kills)||0),0)/b.length).toFixed(1):'0'],['平均金イクラ',co.length?Math.round(co.reduce((n,r)=>n+(Number(r.summary?.goldEggs)||0),0)/co.length):0]];
- stats.forEach((x,i)=>{const col=i%3,row=Math.floor(i/3),x0=55*scale+col*365*scale,y0=250*scale+row*145*scale;ctx.fillStyle='#fff';ctx.fillRect(x0,y0,330*scale,112*scale);ctx.fillStyle='#65707d';ctx.font=(18*scale)+'px sans-serif';ctx.fillText(x[0],x0+20*scale,y0+34*scale);ctx.fillStyle='#20242a';ctx.font='bold '+(34*scale)+'px sans-serif';ctx.fillText(String(x[1]),x0+20*scale,y0+82*scale);});
- ctx.fillStyle='#65707d';ctx.font=(14*scale)+'px sans-serif';ctx.fillText('端末内の保存済み記録から集計',55*scale,canvas.height-35*scale);
+ ctx.fillStyle=theme==='dark'?'#171a20':'#f4f6f8';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle=accent;ctx.fillRect(0,0,canvas.width,10*scale);ctx.fillStyle=theme==='dark'?'#f4f5f7':'#20242a';ctx.font='bold '+(34*scale)+'px sans-serif';ctx.fillText('HORAGAI BAY VIEWER',55*scale,70*scale);ctx.font='bold '+(44*scale)+'px sans-serif';ctx.fillText('プレイレポート',55*scale,145*scale);ctx.font=(20*scale)+'px sans-serif';ctx.fillText((from||'全期間')+' ～ '+(to||'現在'),55*scale,190*scale);
+ const avg=(arr,key)=>arr.length?arr.reduce((n,r)=>n+(Number(r.summary?.[key])||0),0)/arr.length:0;
+ const stats=[showBattle&&type!=='salmon'?['バトル数',b.length]:null,showWin&&type!=='salmon'?['勝率',rate(wins,wins+loss)+'%']:null,showSalmon&&type!=='battle'?['バイト回数',co.length]:null,showSuccess&&type!=='battle'?['成功率',rate(clears,co.length)+'%']:null,type!=='salmon'?['平均キル',avg(b,'kills').toFixed(1)]:null,type!=='battle'?['平均金イクラ',Math.round(avg(co,'goldEggs'))]:null].filter(Boolean);
+ stats.forEach((x,i)=>{const col=i%3,row=Math.floor(i/3),x0=55*scale+col*365*scale,y0=250*scale+row*145*scale;ctx.fillStyle=theme==='dark'?'#292e36':'#fff';ctx.fillRect(x0,y0,330*scale,112*scale);ctx.fillStyle=theme==='dark'?'#aeb8c5':'#65707d';ctx.font=(18*scale)+'px sans-serif';ctx.fillText(x[0],x0+20*scale,y0+34*scale);ctx.fillStyle=theme==='dark'?'#f4f5f7':'#20242a';ctx.font='bold '+(34*scale)+'px sans-serif';ctx.fillText(String(x[1]),x0+20*scale,y0+82*scale);});
+ const chartCanvas=document.getElementById('v2-report-chart');
+ if(chartCanvas&&typeof Image!=='undefined'){
+  try{
+   const chartImage=new Image(),chartData=chartCanvas.toDataURL('image/png');
+   await new Promise(resolve=>{chartImage.onload=resolve;chartImage.onerror=resolve;chartImage.src=chartData;});
+   if(chartImage.complete&&chartImage.naturalWidth){ctx.fillStyle=theme==='dark'?'#aeb8c5':'#65707d';ctx.font='bold '+(18*scale)+'px sans-serif';ctx.fillText('グラフ',55*scale,535*scale);ctx.drawImage(chartImage,55*scale,550*scale,1090*scale,165*scale);}
+  }catch{}
+ }
+ ctx.fillStyle=theme==='dark'?'#aeb8c5':'#65707d';ctx.font=(14*scale)+'px sans-serif';ctx.fillText('端末内の保存済み記録から集計',55*scale,canvas.height-35*scale);
  const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='Horagai-report-'+new Date().toISOString().slice(0,10)+'.png';a.click();
 }
 function exportCSV(s){
