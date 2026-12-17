@@ -2,3 +2,6 @@
 
 /* Mobile navigation: four equal destinations (three tabs + Other). */
 @media(max-width:760px){nav#bottom-nav.bottom-nav{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}nav#bottom-nav.bottom-nav>.nav-button{min-width:0;width:100%;margin:0!important;padding:7px 1px;gap:3px;justify-content:center;white-space:nowrap;line-height:1.2}nav#bottom-nav.bottom-nav>.nav-button>span:last-child{font-size:10px;overflow:hidden;text-overflow:clip}nav#bottom-nav.bottom-nav>.nav-button .material-symbols-rounded{font-size:22px;line-height:1.1}nav#bottom-nav.bottom-nav>.other-nav-button{border-top:0!important;border-radius:0!important}}
+
+/* Keep the desktop navigation visible while the page content scrolls. */
+@media(min-width:761px){.side-nav{position:sticky;top:66px;align-self:flex-start;height:calc(100dvh - 66px);overflow-y:auto;overscroll-behavior:contain}}
