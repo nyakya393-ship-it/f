@@ -14,7 +14,7 @@ function home(s){
  const edit=localStorage.getItem('hbv-home-edit')==='true',byId=new Map(widgets.map(x=>[x[0],x]));
  const cards=layout.filter(id=>byId.has(id)).map((id,i)=>{const w=byId.get(id);return '<article class="card v2-widget"><div class="v2-widget-head"><h2>'+w[1]+'</h2>'+(edit?'<div class="v2-widget-tools"><button data-v2-action="home-up" data-id="'+id+'" '+(i===0?'disabled':'')+'>↑</button><button data-v2-action="home-down" data-id="'+id+'" '+(i===layout.length-1?'disabled':'')+'>↓</button><button data-v2-action="home-hide" data-id="'+id+'">非表示</button></div>':'')+'</div>'+w[2]+'</article>';}).join('');
  const hidden=widgets.filter(x=>!layout.includes(x[0]));
- return '<div class="v2-page"><div class="v2-page-head"><div><p class="eyebrow">HORAGAI BAY VIEWER 2.0</p><h1>ホーム</h1><p class="muted">バトルとサーモンランの記録をひと目で確認。</p></div><button class="button" data-v2-action="home-edit">'+(edit?'編集を終了':'ホームを編集')+'</button></div>'+(edit?'<div class="card v2-edit-box"><b>表示するウィジェット</b><div class="v2-toggle-list">'+hidden.map(x=>'<button class="button subtle" data-v2-action="home-show" data-id="'+x[0]+'">＋ '+x[1]+'</button>').join('')+'</div></div>':'')+'<div class="v2-widget-grid">'+cards+'</div><div class="v2-quick-links"><button class="button" data-v2-nav="calendar">カレンダー</button><button class="button" data-v2-nav="achievements">実績・自己ベスト</button><button class="button" data-v2-nav="reports">レポート</button></div></div>';
+ return '<div class="v2-page"><div class="v2-page-head"><div><p class="eyebrow">HORAGAI BAY VIEWER 2.0</p><h1>ホーム</h1><p class="muted">バトルとサーモンランの記録をひと目で確認。</p></div><button class="button" data-v2-action="home-edit">'+(edit?'編集を終了':'ホームを編集')+'</button></div>'+(edit?'<div class="card v2-edit-box"><b>表示するウィジェット</b><div class="v2-toggle-list">'+hidden.map(x=>'<button class="button subtle" data-v2-action="home-show" data-id="'+x[0]+'">＋ '+x[1]+'</button>').join('')+'</div></div>':'')+'<div class="v2-widget-grid">'+cards+'</div><div class="v2-quick-links"><button class="button" data-v2-nav="calendar">カレンダー</button><button class="button" data-v2-nav="achievements">実績・自己ベスト</button><button class="button" data-v2-nav="reports">レポート</button><button class="button" data-v2-nav="weapon-analysis">ブキ分析</button><button class="button" data-v2-nav="stage-analysis">ステージ分析</button><button class="button" data-v2-nav="salmon-analysis">サーモンラン分析</button><button class="button" data-v2-nav="profile">プロフィール</button></div></div>';
 }
 function calendar(s){
  const type=localStorage.getItem('hbv-calendar-type')||'battle',view=localStorage.getItem('hbv-calendar-view')||'month',month=localStorage.getItem('hbv-calendar-month')||new Date().toISOString().slice(0,7),selected=localStorage.getItem('hbv-calendar-selected')||new Date().toISOString().slice(0,10),records=s.records[type],map=new Map();
@@ -33,6 +33,56 @@ function achievements(s){
  const pbs=[['最高キル',Math.max(0,...b.map(r=>Number(r.summary?.kills)||0))],['最高塗り',Math.max(0,...b.map(r=>Number(r.summary?.paint)||0))],['最高金イクラ',Math.max(0,...co.map(r=>Number(r.summary?.goldEggs)||0))],['最高赤イクラ',Math.max(0,...co.map(r=>Number(r.summary?.powerEggs)||0))]];
  return '<div class="v2-page"><div class="v2-page-head"><div><p class="eyebrow">ACHIEVEMENTS & PERSONAL BESTS</p><h1>実績・自己ベスト</h1><p class="muted">保存済みの全記録から自動判定。</p></div></div><div class="v2-achievement-grid">'+cards+'</div>'+panel('自己ベスト','<div class="v2-pb-grid">'+pbs.map(x=>'<div><small>'+x[0]+'</small><b>'+fmt(x[1])+'</b></div>').join('')+'</div>')+'</div>';
 }
+
+function grouped(records,key){
+ const map=new Map();
+ for(const r of records){const name=r.summary?.[key]||'不明';if(!map.has(name))map.set(name,[]);map.get(name).push(r);}
+ return [...map.entries()].map(([name,items])=>{const wins=items.filter(x=>x.summary?.result==='WIN').length,loss=items.filter(x=>x.summary?.result==='LOSE').length;return {name,items,count:items.length,wins,loss,winRate:rate(wins,wins+loss),avgKills:items.reduce((n,x)=>n+(Number(x.summary?.kills)||0),0)/items.length,avgDeaths:items.reduce((n,x)=>n+(Number(x.summary?.deaths)||0),0)/items.length,avgSpecials:items.reduce((n,x)=>n+(Number(x.summary?.specials)||0),0)/items.length,avgPaint:items.reduce((n,x)=>n+(Number(x.summary?.paint)||0),0)/items.length};}).sort((a,b)=>b.count-a.count);
+}
+function metricRows(rows){return rows.map(x=>'<div class="v2-rank-row"><b>'+esc(x.name)+'</b><span>'+fmt(x.count)+'回</span><strong>'+x.winRate+'%</strong></div>').join('')||'<p class="muted">分析できる記録がありません。</p>';}
+function compareTable(left,right){
+ if(!left||!right)return '<p class="muted">比較する対象を2つ選択してください。</p>';
+ const metrics=[['試合数','count'],['勝率','winRate'],['平均キル','avgKills'],['平均デス','avgDeaths'],['平均SP','avgSpecials'],['平均塗り','avgPaint']];
+ return '<div class="v2-compare-table"><div class="v2-compare-head"><b>'+esc(left.name)+'</b><b>'+esc(right.name)+'</b></div>'+metrics.map(([label,key])=>'<div><small>'+label+'</small><span>'+((left[key]||0).toFixed?left[key].toFixed(key==='winRate'?0:1):left[key])+'</span><span>'+((right[key]||0).toFixed?right[key].toFixed(key==='winRate'?0:1):right[key])+'</span></div>').join('')+'</div>';
+}
+function dimensionAnalysis(s,dimension){
+ const key=dimension==='weapon'?'weapon':'stage',title=dimension==='weapon'?'ブキ分析':'ステージ分析',rows=grouped(s.records.battle,key);
+ const leftKey='hbv-'+dimension+'-left',rightKey='hbv-'+dimension+'-right',leftName=localStorage.getItem(leftKey)||rows[0]?.name||'',rightName=localStorage.getItem(rightKey)||rows[1]?.name||'',left=rows.find(x=>x.name===leftName),right=rows.find(x=>x.name===rightName);
+ const options=rows.map(x=>'<option value="'+esc(x.name)+'">'+esc(x.name)+'</option>').join('');
+ const detail=rows.slice(0,20).map(x=>'<div class="v2-analysis-row"><div><b>'+esc(x.name)+'</b><small>'+fmt(x.count)+'試合 ・ WIN '+fmt(x.wins)+' / LOSE '+fmt(x.loss)+'</small></div><div class="v2-analysis-bar"><i style="width:'+x.winRate+'%"></i></div><strong>'+x.winRate+'%</strong></div>').join('')||'<p class="muted">記録がありません。</p>';
+ return '<div class="v2-page"><div class="v2-page-head"><div><p class="eyebrow">BATTLE ANALYSIS</p><h1>'+title+'</h1><p class="muted">使用記録から成績を集計しています。</p></div></div>'+panel(title+'ランキング',detail)+'<section class="card v2-panel"><h2>'+title+'比較</h2><div class="v2-compare-select"><label>左側<select class="field" data-v2-change="compare-left" data-dimension="'+dimension+'">'+options+'</select></label><label>右側<select class="field" data-v2-change="compare-right" data-dimension="'+dimension+'">'+options+'</select></label></div>'+compareTable(left,right)+'</section></div>';
+}
+function salmonAnalysis(s){
+ const rows=s.records.salmon,clear=rows.filter(r=>r.summary?.clear).length,waves=rows.flatMap(r=>r.summary?.waves||[]),waveClear=waves.filter(w=>Number(w.delivered)>=Number(w.quota)&&Number(w.quota)>0).length;
+ const dangers=new Map();rows.forEach(r=>{const k=String(r.summary?.danger??'不明');dangers.set(k,(dangers.get(k)||0)+1);});
+ const dangerRows=[...dangers.entries()].sort((a,b)=>Number(a[0])-Number(b[0])).map(([k,v])=>'<div class="v2-rank-row"><b>危険度 '+esc(k)+'%</b><span>'+fmt(v)+'回</span></div>').join('');
+ const avg=k=>rows.length?Math.round(rows.reduce((n,r)=>n+(Number(r.summary?.[k])||0),0)/rows.length):0;
+ return '<div class="v2-page"><div class="v2-page-head"><div><p class="eyebrow">SALMON RUN ANALYSIS</p><h1>サーモンラン分析</h1></div></div><div class="v2-stat-grid"><div class="card"><small>バイト回数</small><b>'+fmt(rows.length)+'</b></div><div class="card"><small>成功率</small><b>'+rate(clear,rows.length)+'%</b></div><div class="card"><small>平均金イクラ</small><b>'+fmt(avg('goldEggs'))+'</b></div><div class="card"><small>平均赤イクラ</small><b>'+fmt(avg('powerEggs'))+'</b></div><div class="card"><small>WAVEクリア率</small><b>'+rate(waveClear,waves.length)+'%</b></div><div class="card"><small>平均救助</small><b>'+fmt(avg('rescues'))+'</b></div></div>'+panel('危険度別バイト回数',dangerRows||'<p class="muted">記録がありません。</p>')+'</div>';
+}
+function reports(s){
+ const type=localStorage.getItem('hbv-report-type')||'all',from=localStorage.getItem('hbv-report-from')||'',to=localStorage.getItem('hbv-report-to')||'';
+ const inRange=r=>(!from||dateOf(r)>=from)&&(!to||dateOf(r)<=to);
+ const b=type==='salmon'?[]:s.records.battle.filter(inRange),co=type==='battle'?[]:s.records.salmon.filter(inRange),wins=b.filter(r=>r.summary?.result==='WIN').length,loss=b.filter(r=>r.summary?.result==='LOSE').length,clears=co.filter(r=>r.summary?.clear).length;
+ return '<div class="v2-page"><div class="v2-page-head"><div><p class="eyebrow">REPORT</p><h1>レポート</h1><p class="muted">選択した期間の記録を集計します。</p></div></div><section class="card v2-panel"><div class="v2-report-controls"><label>レポート<select class="field" data-v2-change="report-type"><option value="all" '+(type==='all'?'selected':'')+'>総合</option><option value="battle" '+(type==='battle'?'selected':'')+'>バトル</option><option value="salmon" '+(type==='salmon'?'selected':'')+'>サーモンラン</option></select></label><label>開始日<input class="field" type="date" data-v2-change="report-from" value="'+from+'"></label><label>終了日<input class="field" type="date" data-v2-change="report-to" value="'+to+'"></label></div><div class="v2-toolbar"><button class="button primary" data-v2-action="report-csv">CSVを書き出す</button><button class="button" data-v2-action="report-print">印刷・PDF保存</button></div></section><div class="v2-stat-grid"><div class="card"><small>バトル数</small><b>'+fmt(b.length)+'</b></div><div class="card"><small>勝率</small><b>'+rate(wins,wins+loss)+'%</b></div><div class="card"><small>サーモンラン数</small><b>'+fmt(co.length)+'</b></div><div class="card"><small>成功率</small><b>'+rate(clears,co.length)+'%</b></div><div class="card"><small>平均キル</small><b>'+((b.length?b.reduce((n,r)=>n+(Number(r.summary?.kills)||0),0)/b.length:0).toFixed(1))+'</b></div><div class="card"><small>平均金イクラ</small><b>'+fmt(co.length?Math.round(co.reduce((n,r)=>n+(Number(r.summary?.goldEggs)||0),0)/co.length):0)+'</b></div></div>'+panel('期間','<p>'+esc(from||'全期間')+' ～ '+esc(to||'現在')+'</p><p class="muted">出力する統計は、この期間内に保存されている記録に基づきます。</p>')+'</div>';
+}
+function profile(s){
+ const fallback=s.records.battle[0]?.summary?.playerName||s.records.salmon[0]?.summary?.players?.[0]?.name||'プレイヤー',name=localStorage.getItem('hbv-profile-name')||fallback,color=localStorage.getItem('hbv-profile-color')||'#ee7042',bg=localStorage.getItem('hbv-profile-bg')||'',b=s.records.battle,co=s.records.salmon;
+ return '<div class="v2-page"><div class="v2-page-head"><div><p class="eyebrow">PLAYER PROFILE</p><h1>プロフィール</h1><p class="muted">端末内だけで管理するプロフィール。</p></div></div><section class="card v2-profile-card" style="--profile-accent:'+esc(color)+';'+(bg?'background-image:linear-gradient(#0005,#0009),url('+bg+');':'')+'"><p class="eyebrow">HORAGAI BAY VIEWER</p><h2>'+esc(name)+'</h2><p>バトル '+fmt(b.length)+' 試合 ・ サーモンラン '+fmt(co.length)+' 回</p><div class="v2-profile-stats"><span><b>'+rate(b.filter(r=>r.summary?.result==='WIN').length,b.filter(r=>['WIN','LOSE'].includes(r.summary?.result)).length)+'%</b><small>勝率</small></span><span><b>'+rate(co.filter(r=>r.summary?.clear).length,co.length)+'%</b><small>成功率</small></span></div></section><section class="card v2-panel"><h2>プロフィール編集</h2><label>プレイヤー名<input class="field" data-v2-change="profile-name" value="'+esc(name)+'" maxlength="40"></label><label>アクセントカラー<input class="field" type="color" data-v2-change="profile-color" value="'+esc(color)+'"></label><label>背景画像（2MB以下）<input class="field" type="file" accept="image/*" data-v2-change="profile-image"></label><div class="v2-toolbar"><button class="button primary" data-v2-action="profile-export">プロフィールPNGを書き出す</button><button class="button" data-v2-action="profile-clear-bg">背景画像を解除</button></div></section></div>';
+}
+function exportCSV(s){
+ const type=localStorage.getItem('hbv-report-type')||'all',from=localStorage.getItem('hbv-report-from')||'',to=localStorage.getItem('hbv-report-to')||'',rows=[['種類','日時','ステージ','モード・バイト種類','ルール・危険度','結果','ブキ','キル','デス','塗り','金イクラ','赤イクラ']];
+ const add=(r,t)=>{const x=r.summary||{};rows.push([t,x.playedAt||'',x.stage||'',x.mode||x.kind||'',x.rule||x.danger||'',x.result||(x.clear?'CLEAR':'FAILED'),x.weapon||'',x.kills??'',x.deaths??'',x.paint??'',x.goldEggs??'',x.powerEggs??'']);};
+ const ok=r=>(!from||dateOf(r)>=from)&&(!to||dateOf(r)<=to);
+ if(type!=='salmon')s.records.battle.filter(ok).forEach(r=>add(r,'バトル'));
+ if(type!=='battle')s.records.salmon.filter(ok).forEach(r=>add(r,'サーモンラン'));
+ const csv='\ufeff'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n'),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Horagai-report-'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+function exportProfile(s){
+ const name=localStorage.getItem('hbv-profile-name')||s.records.battle[0]?.summary?.playerName||'プレイヤー',color=localStorage.getItem('hbv-profile-color')||'#ee7042',canvas=document.createElement('canvas');canvas.width=1200;canvas.height=630;const ctx=canvas.getContext('2d');if(!ctx)return;
+ const paint=()=>{ctx.fillStyle=color;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#fff';ctx.font='700 30px sans-serif';ctx.fillText('HORAGAI BAY VIEWER',70,90);ctx.font='800 64px sans-serif';ctx.fillText(name,70,210);ctx.font='500 30px sans-serif';ctx.fillText('バトル '+s.records.battle.length+' 試合',70,330);ctx.fillText('サーモンラン '+s.records.salmon.length+' 回',70,390);const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='Horagai-profile.png';a.click();};
+ const bg=localStorage.getItem('hbv-profile-bg');if(bg){const image=new Image();image.onload=()=>{ctx.drawImage(image,0,0,1200,630);ctx.fillStyle='#0007';ctx.fillRect(0,0,1200,630);paint();};image.onerror=paint;image.src=bg;}else paint();
+}
+
 export function renderV2Screen(screen,s){if(screen==='home')return home(s);if(screen==='calendar')return calendar(s);if(screen==='achievements')return achievements(s);return '<div class="v2-page"><h1>準備中</h1><p class="muted">この画面は次の実装工程で追加します。</p></div>';}
 export function bindV2Screen(root,s,render){
  root.onclick=e=>{
@@ -44,6 +94,19 @@ export function bindV2Screen(root,s,render){
   if(a==='calendar-type'){localStorage.setItem('hbv-calendar-type',button.dataset.value);render();return;}
   if(a==='calendar-day'){localStorage.setItem('hbv-calendar-selected',button.dataset.date);localStorage.setItem('hbv-calendar-month',button.dataset.date.slice(0,7));render();return;}
   if(a==='calendar-prev'||a==='calendar-next'){const value=localStorage.getItem('hbv-calendar-month')||new Date().toISOString().slice(0,7),d=new Date(value+'-01T00:00:00');d.setMonth(d.getMonth()+(a==='calendar-prev'?-1:1));localStorage.setItem('hbv-calendar-month',d.toISOString().slice(0,7));render();return;}
+  if(a==='report-csv'){exportCSV(s);return;}
+  if(a==='report-print'){window.print();return;}
+  if(a==='profile-export'){exportProfile(s);return;}
+  if(a==='profile-clear-bg'){localStorage.removeItem('hbv-profile-bg');render();return;}
  };
- root.onchange=e=>{if(e.target.dataset.v2Change==='calendar-view'){localStorage.setItem('hbv-calendar-view',e.target.value);render();}};
+ root.onchange=e=>{
+  const k=e.target.dataset.v2Change;
+  if(k==='calendar-view'){localStorage.setItem('hbv-calendar-view',e.target.value);render();}
+  if(k==='report-type'){localStorage.setItem('hbv-report-type',e.target.value);render();}
+  if(k==='report-from'||k==='report-to'){localStorage.setItem(k==='report-from'?'hbv-report-from':'hbv-report-to',e.target.value);render();}
+  if(k==='compare-left'||k==='compare-right'){const dim=e.target.dataset.dimension;localStorage.setItem('hbv-'+dim+'-'+(k==='compare-left'?'left':'right'),e.target.value);render();}
+  if(k==='profile-name'){localStorage.setItem('hbv-profile-name',e.target.value);render();}
+  if(k==='profile-color'){localStorage.setItem('hbv-profile-color',e.target.value);render();}
+  if(k==='profile-image'){const file=e.target.files?.[0];if(file){if(file.size>2*1024*1024){alert('画像は2MB以下にしてください');return;}const reader=new FileReader();reader.onload=()=>{localStorage.setItem('hbv-profile-bg',String(reader.result));render();};reader.readAsDataURL(file);}}
+ };
 }
