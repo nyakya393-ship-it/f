@@ -93,13 +93,16 @@ function compareTable(left,right){
  const metrics=[['試合数','count'],['勝率','winRate'],['平均キル','avgKills'],['平均デス','avgDeaths'],['平均SP','avgSpecials'],['平均塗り','avgPaint']];
  return '<div class="v2-compare-table"><div class="v2-compare-head"><b>'+esc(left.name)+'</b><b>'+esc(right.name)+'</b></div>'+metrics.map(([label,key])=>'<div><small>'+label+'</small><span>'+((left[key]||0).toFixed?left[key].toFixed(key==='winRate'?0:1):left[key])+'</span><span>'+((right[key]||0).toFixed?right[key].toFixed(key==='winRate'?0:1):right[key])+'</span></div>').join('')+'</div>';
 }
+function compareManyTable(rows,selected){
+ const compared=selected.map(name=>rows.find(x=>x.name===name)).filter(Boolean),metrics=[['試合数','count'],['勝率','winRate'],['平均キル','avgKills'],['平均デス','avgDeaths'],['平均SP','avgSpecials'],['平均塗り','avgPaint']],cols='repeat('+(compared.length+1)+',minmax(90px,1fr))';
+ return compared.length?'<div class="v2-compare-table" style="min-width:'+(compared.length*100+100)+'px"><div style="grid-template-columns:'+cols+'"><b>項目</b>'+compared.map(x=>'<b>'+esc(x.name)+'</b>').join('')+'</div>'+metrics.map(([label,k])=>'<div style="grid-template-columns:'+cols+'"><small>'+label+'</small>'+compared.map(x=>'<span>'+((x[k]||0).toFixed?x[k].toFixed(k==='winRate'?0:1):x[k])+'</span>').join('')+'</div>').join('')+'</div>':'<p class="muted">比較する対象を選択してください。</p>';
+}
 function dimensionAnalysis(s,dimension){
  const key=dimension==='weapon'?'weapon':'stage',title=dimension==='weapon'?'ブキ分析':'ステージ分析',rows=grouped(s.records.battle,key),selectedKey='hbv-'+dimension+'-selected';
  let selected;try{selected=JSON.parse(localStorage.getItem(selectedKey)||'null')}catch{}if(!Array.isArray(selected))selected=rows.slice(0,Math.min(3,rows.length)).map(x=>x.name);
  const options=rows.map(x=>'<option value="'+esc(x.name)+'" '+(selected.includes(x.name)?'selected':'')+'>'+esc(x.name)+'</option>').join('');
  const detail=rows.slice(0,20).map(x=>'<div class="v2-analysis-row"><div><b>'+esc(x.name)+'</b><small>'+fmt(x.count)+'試合 ・ WIN '+fmt(x.wins)+' / LOSE '+fmt(x.loss)+'</small></div><div class="v2-analysis-bar"><i style="width:'+x.winRate+'%"></i></div><strong>'+x.winRate+'%</strong></div>').join('')||'<p class="muted">記録がありません。</p>';
- const compared=selected.map(name=>rows.find(x=>x.name===name)).filter(Boolean),metrics=[['試合数','count'],['勝率','winRate'],['平均キル','avgKills'],['平均デス','avgDeaths'],['平均SP','avgSpecials'],['平均塗り','avgPaint']],cols='repeat('+(compared.length+1)+',minmax(90px,1fr))';
- const table=compared.length?'<div class="v2-compare-table" style="min-width:'+(compared.length*100+100)+'px"><div style="grid-template-columns:'+cols+'"><b>項目</b>'+compared.map(x=>'<b>'+esc(x.name)+'</b>').join('')+'</div>'+metrics.map(([label,k])=>'<div style="grid-template-columns:'+cols+'"><small>'+label+'</small>'+compared.map(x=>'<span>'+((x[k]||0).toFixed?x[k].toFixed(k==='winRate'?0:1):x[k])+'</span>').join('')+'</div>').join('')+'</div>':'<p class="muted">比較する対象を選択してください。</p>';
+ const table=compareManyTable(rows,selected);
  return '<div class="v2-page"><div class="v2-page-head"><div><p class="eyebrow">BATTLE ANALYSIS</p><h1>'+title+'</h1><p class="muted">使用記録から成績を集計しています。</p></div></div>'+panel(title+'ランキング',detail)+'<section class="card v2-panel"><h2>'+title+'比較</h2><label class="v2-compare-multi">比較する'+(dimension==='weapon'?'ブキ':'ステージ')+'（複数選択）<select class="field" multiple size="6" data-v2-change="compare-multi" data-dimension="'+dimension+'">'+options+'</select></label><div class="v2-compare-scroll">'+table+'</div></section></div>';
 }
 function salmonAnalysis(s){
@@ -283,7 +286,12 @@ export function bindV2Screen(root,s,render){
   if(k==='report-show-battle'||k==='report-show-salmon'||k==='report-show-win'||k==='report-show-success'){localStorage.setItem('hbv-'+k,e.target.checked?'true':'false');render();}
   if(k==='auto-report-type'){localStorage.setItem('hbv-auto-report-type',e.target.value);}
   if(k==='auto-report-monthly'||k==='auto-report-yearly'||k==='auto-report-notify'){localStorage.setItem('hbv-'+k,e.target.checked?'true':'false');}
-  if(k==='compare-multi'){const dim=e.target.dataset.dimension;localStorage.setItem('hbv-'+dim+'-selected',JSON.stringify([...e.target.selectedOptions].map(x=>x.value)));render();}
+  if(k==='compare-multi'){
+   const dim=e.target.dataset.dimension,selected=[...e.target.selectedOptions].map(x=>x.value);
+   localStorage.setItem('hbv-'+dim+'-selected',JSON.stringify(selected));
+   const rows=grouped(s.records.battle,dim==='weapon'?'weapon':'stage'),comparison=root.querySelector('.v2-compare-scroll');
+   if(comparison)comparison.innerHTML=compareManyTable(rows,selected);
+  }
   if(k==='profile-name'){localStorage.setItem('hbv-profile-name',e.target.value);render();}
   if(k==='equip-title'){localStorage.setItem('hbv-equipped-title',e.target.value);render();}
   if(k==='achievement-category'||k==='achievement-status'||k==='achievement-sort'){localStorage.setItem('hbv-'+k,e.target.value);render();}
