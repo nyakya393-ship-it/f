@@ -14,7 +14,7 @@ function home(s){
  const salmonMini='<p>成功率 <b>'+rate(allS.filter(x=>x.summary?.clear).length,allS.length)+'%</b></p><p>平均金イクラ <b>'+fmt(allS.length?Math.round(allS.reduce((n,x)=>n+(Number(x.summary?.goldEggs)||0),0)/allS.length):0)+'</b></p>';
  const bestKill=Math.max(0,...b.map(x=>Number(x.summary?.kills)||0)),bestPaint=Math.max(0,...b.map(x=>Number(x.summary?.paint)||0));
  const widgets=[['battle','最近のバトル',rb],['salmon','最近のサーモンラン',rs],['win','今月の勝率','<div class="v2-big-stat">'+rate(wins,wins+loss)+'<small>%</small></div><p class="muted">WIN '+fmt(wins)+' / LOSE '+fmt(loss)+'</p>'],['success','今月の成功率','<div class="v2-big-stat">'+rate(clears,salmons.length)+'<small>%</small></div><p class="muted">成功 '+fmt(clears)+' / 全 '+fmt(salmons.length)+'</p>'],['streak','連勝・連敗状況','<p>現在の連勝・連敗を記録から集計</p><p class="muted">最高キル '+fmt(bestKill)+' ・ 最高塗り '+fmt(bestPaint)+'</p>'],['pb','最近の自己ベスト','<p>最高キル <b>'+fmt(bestKill)+'</b></p><p>最高塗り <b>'+fmt(bestPaint)+'</b></p>'],['weapon','ブキランキング',weapons],['stage','ステージ別成績',stages],['salmon-analysis','サーモンラン分析',salmonMini],['storage','保存済み記録','<p>バトル <b>'+fmt(b.length)+'</b> 件</p><p>サーモンラン <b>'+fmt(allS.length)+'</b> 件</p>'],['import','インポート','<p class="muted">ZIPインポートは画面右上から行えます。</p>']];
- const defaults=widgets.map(x=>x[0]);let layout;try{layout=JSON.parse(localStorage.getItem('hbv-home-layout-v2')||'null')}catch{}if(!Array.isArray(layout))layout=defaults;
+ const defaults=widgets.map(x=>x[0]);let layout;try{layout=JSON.parse(localStorage.getItem('hbv-home-layout-v2')||'null')}catch{}if(!Array.isArray(layout)){layout=defaults;localStorage.setItem('hbv-home-layout-v2',JSON.stringify(layout));}
  let sizes={};try{sizes=JSON.parse(localStorage.getItem('hbv-home-sizes-v2')||'{}')}catch{}
  let saved=[];try{saved=JSON.parse(localStorage.getItem('hbv-home-layouts-v2')||'[]')}catch{}
  const activeId=localStorage.getItem('hbv-home-active-layout')||'';
@@ -34,15 +34,39 @@ function calendar(s){
  const list=(map.get(selected)||[]).map(r=>'<button class="v2-recent" data-v2-record="'+esc(r.id)+'"><span>'+esc(r.summary?.stage||'ステージ不明')+'</span><b>'+esc(type==='battle'?(r.summary?.result||'—'):(r.summary?.clear?'CLEAR':'FAILED'))+'</b><small>'+esc(r.summary?.playedAt||selected)+'</small></button>').join('')||'<p class="muted">この日の記録はありません。</p>';
  return '<div class="v2-page"><div class="v2-page-head"><div><p class="eyebrow">RECORD CALENDAR</p><h1>カレンダー</h1></div><div class="v2-segment"><button data-v2-action="calendar-type" data-value="battle" class="'+(type==='battle'?'active':'')+'">バトル</button><button data-v2-action="calendar-type" data-value="salmon" class="'+(type==='salmon'?'active':'')+'">サーモンラン</button></div></div><section class="card v2-calendar"><div class="v2-calendar-head"><button class="icon-button" data-v2-action="calendar-prev" aria-label="前へ"><span class="material-symbols-rounded">chevron_left</span></button><b>'+yy+'年 '+mm+'月</b><button class="icon-button" data-v2-action="calendar-next" aria-label="次へ"><span class="material-symbols-rounded">chevron_right</span></button><select class="field" data-v2-change="calendar-view"><option value="month" '+(view==='month'?'selected':'')+'>月表示</option><option value="week" '+(view==='week'?'selected':'')+'>週表示</option></select></div><div class="v2-weekdays">'+['日','月','火','水','木','金','土'].map(x=>'<span>'+x+'</span>').join('')+'</div><div class="v2-calendar-grid">'+cells+'</div><div class="v2-legend"><span><i></i>好成績</span><span><i class="negative"></i>その他</span></div></section>'+panel(selected+'の'+(type==='battle'?'バトル':'サーモンラン')+'記録','<div class="v2-record-list">'+list+'</div>')+'</div>';
 }
-const defs=[['バトル参加回数','battles',[1,10,50,100,250,500]],['勝利数','wins',[1,10,50,100,250,500]],['連勝','streak',[2,3,5,10,15,20]],['キル・アシスト','kills',[10,100,500,1000,2500,5000]],['塗りポイント','paint',[1000,10000,50000,100000,250000,500000]],['バイト回数','jobs',[1,10,50,100,250,500]],['バイト成功数','clears',[1,10,50,100,250,500]],['金イクラ','gold',[10,100,500,1000,2500,5000]],['救助数','rescue',[1,10,50,100,250,500]]];
+const defs=[
+ ['バトル参加回数','battles',[1,10,50,100,250,500],'バトル','バトル好き'],
+ ['勝利数','wins',[1,10,50,100,250,500],'バトル','勝利の証'],
+ ['連勝','streak',[2,3,5,10,15,20],'バトル','連勝王'],
+ ['キル・アシスト','kills',[10,100,500,1000,2500,5000],'バトル','バトルの達人'],
+ ['塗りポイント','paint',[1000,10000,50000,100000,250000,500000],'バトル','塗り職人'],
+ ['ブキ使用種類','weapons',[2,5,10,20,30,40],'バトル','ブキコレクター'],
+ ['ステージ参加種類','stages',[2,5,10,15,20,25],'バトル','ステージ探検家'],
+ ['バイト回数','jobs',[1,10,50,100,250,500],'サーモンラン','バイト常連'],
+ ['バイト成功数','clears',[1,10,50,100,250,500],'サーモンラン','頼れるバイター'],
+ ['金イクラ','gold',[10,100,500,1000,2500,5000],'サーモンラン','金イクラ名人'],
+ ['赤イクラ','red',[100,1000,5000,10000,25000,50000],'サーモンラン','赤イクラ名人'],
+ ['救助数','rescue',[1,10,50,100,250,500],'サーモンラン','救助の達人'],
+ ['デス数','deaths',[10,50,100,250,500,1000],'サーモンラン','不屈のバイター'],
+ ['オカシラ討伐','king',[1,3,5,10,20,30],'サーモンラン','オカシラハンター'],
+ ['ビッグラン参加','bigrun',[1,2,3,5,10,20],'サーモンラン','ビッグラン経験者'],
+ ['バチコン参加','contest',[1,2,3,5,10,20],'サーモンラン','バチコン挑戦者']
+];
 function achievements(s){
  const b=s.records.battle,co=s.records.salmon;let streak=0,best=0;for(const r of b){if(r.summary?.result==='WIN'){streak++;best=Math.max(best,streak)}else streak=0;}
- const vals={battles:b.length,wins:b.filter(r=>r.summary?.result==='WIN').length,streak:best,kills:b.reduce((n,r)=>n+(Number(r.summary?.kills)||0)+(Number(r.summary?.assists)||0),0),paint:b.reduce((n,r)=>n+(Number(r.summary?.paint)||0),0),jobs:co.length,clears:co.filter(r=>r.summary?.clear).length,gold:co.reduce((n,r)=>n+(Number(r.summary?.goldEggs)||0),0),rescue:co.reduce((n,r)=>n+(Number(r.summary?.rescues)||0),0)};
- const cards=defs.map(([name,key,steps])=>{const value=vals[key]||0,step=steps.findIndex(x=>value<x),tier=step<0?5:Math.max(0,step-1),next=steps[Math.min(5,tier+1)],pct=Math.min(100,Math.round(value/next*100));return '<article class="card v2-achievement"><div class="v2-achievement-top"><b>'+name+'</b><span class="v2-tier">'+['C','B','A','S','S+','X'][tier]+'</span></div><div class="v2-achievement-value">'+fmt(value)+' <small>/ '+fmt(next)+'</small></div><div class="v2-meter"><i style="width:'+pct+'%"></i></div><small class="muted">'+(value>=steps[5]?'最高ランク達成':'次のランクまで '+fmt(Math.max(0,next-value)))+'</small></article>';}).join('');
- const pbs=[['最高キル',Math.max(0,...b.map(r=>Number(r.summary?.kills)||0))],['最高塗り',Math.max(0,...b.map(r=>Number(r.summary?.paint)||0))],['最高金イクラ',Math.max(0,...co.map(r=>Number(r.summary?.goldEggs)||0))],['最高赤イクラ',Math.max(0,...co.map(r=>Number(r.summary?.powerEggs)||0))]];
- return '<div class="v2-page"><div class="v2-page-head"><div><p class="eyebrow">ACHIEVEMENTS & PERSONAL BESTS</p><h1>実績・自己ベスト</h1><p class="muted">保存済みの全記録から自動判定。</p></div></div><div class="v2-achievement-grid">'+cards+'</div>'+panel('自己ベスト','<div class="v2-pb-grid">'+pbs.map(x=>'<div><small>'+x[0]+'</small><b>'+fmt(x[1])+'</b></div>').join('')+'</div>')+'</div>';
+ const kings=co.reduce((n,r)=>n+(r.summary?.kingBosses||[]).filter(x=>x.success===true).length,0);
+ const vals={battles:b.length,wins:b.filter(r=>r.summary?.result==='WIN').length,streak:best,kills:b.reduce((n,r)=>n+(Number(r.summary?.kills)||0)+(Number(r.summary?.assists)||0),0),paint:b.reduce((n,r)=>n+(Number(r.summary?.paint)||0),0),weapons:new Set(b.map(r=>r.summary?.weapon).filter(Boolean)).size,stages:new Set(b.map(r=>r.summary?.stage).filter(Boolean)).size,jobs:co.length,clears:co.filter(r=>r.summary?.clear).length,gold:co.reduce((n,r)=>n+(Number(r.summary?.goldEggs)||0),0),red:co.reduce((n,r)=>n+(Number(r.summary?.powerEggs)||0),0),rescue:co.reduce((n,r)=>n+(Number(r.summary?.rescues)||0),0),deaths:co.reduce((n,r)=>n+(Number(r.summary?.deaths)||0),0),king:kings,bigrun:co.filter(r=>r.summary?.kind==='ビッグラン').length,contest:co.filter(r=>r.summary?.kind==='バイトチームコンテスト').length};
+ const ranks=['C','B','A','S','S+','X'];
+ const cards=defs.map(([name,key,steps,category,reward])=>{const value=vals[key]||0,step=steps.findIndex(x=>value<x),tier=step<0?5:Math.max(0,step-1),next=steps[Math.min(5,tier+1)],pct=Math.min(100,Math.round(value/next*100)),earned=value>=steps[0];return '<article class="card v2-achievement"><div class="v2-achievement-top"><b>'+name+'</b><span class="v2-tier">'+ranks[tier]+'</span></div><small class="muted">'+category+'</small><div class="v2-achievement-value">'+fmt(value)+' <small>/ '+fmt(next)+'</small></div><div class="v2-meter"><i style="width:'+pct+'%"></i></div><small class="muted">'+(value>=steps[5]?'最高ランク達成':('次のランクまで '+fmt(Math.max(0,next-value))))+'</small>'+(earned?'<div class="v2-reward">報酬：'+reward+'</div>':'')+'</article>';}).join('');
+ const metrics=[['キル',b.map(r=>Number(r.summary?.kills)||0)],['塗りポイント',b.map(r=>Number(r.summary?.paint)||0)],['金イクラ',co.map(r=>Number(r.summary?.goldEggs)||0)],['赤イクラ',co.map(r=>Number(r.summary?.powerEggs)||0)],['救助',co.map(r=>Number(r.summary?.rescues)||0)],['デス',co.map(r=>Number(r.summary?.deaths)||0)]];
+ const pb=metrics.map(([name,values])=>{const total=values.reduce((n,x)=>n+x,0),avg=values.length?total/values.length:0;return {name,high:Math.max(0,...values),low:values.length?Math.min(...values):0,avg};});
+ let history=[];try{history=JSON.parse(localStorage.getItem('hbv-pb-history')||'[]')}catch{}
+ const snapshot=JSON.stringify(pb);if(history[0]?.snapshot!==snapshot){history.unshift({date:new Date().toISOString(),snapshot,values:pb});history=history.slice(0,30);localStorage.setItem('hbv-pb-history',JSON.stringify(history));}
+ const pbRows=pb.map(x=>'<tr><th>'+x.name+'</th><td>'+fmt(x.high)+'</td><td>'+fmt(x.low)+'</td><td>'+fmt(Math.round(x.avg*10)/10)+'</td></tr>').join('');
+ const titleReward=defs.filter(x=>(vals[x[1]]||0)>=x[2][0]).map(x=>'<span class="v2-reward-chip">'+x[4]+'</span>').join('')||'<span class="muted">まだありません</span>';
+ const equipped=localStorage.getItem('hbv-equipped-title')||'';
+ return '<div class="v2-page"><div class="v2-page-head"><div><p class="eyebrow">ACHIEVEMENTS & PERSONAL BESTS</p><h1>実績・自己ベスト</h1><p class="muted">保存済みの全記録から自動判定。</p></div></div><div class="v2-achievement-grid">'+cards+'</div>'+panel('獲得した二つ名','<div class="v2-reward-list">'+titleReward+'</div><label class="v2-equip-title">装備する二つ名<select class="field" data-v2-change="equip-title"><option value="">なし</option>'+defs.filter(x=>(vals[x[1]]||0)>=x[2][0]).map(x=>'<option value="'+esc(x[4])+'" '+(equipped===x[4]?'selected':'')+'>'+esc(x[4])+'</option>').join('')+'</select></label>')+panel('自己ベスト（最高・最低・平均）','<div class="v2-table-wrap"><table class="v2-pb-table"><thead><tr><th>項目</th><th>最高</th><th>最低</th><th>平均</th></tr></thead><tbody>'+pbRows+'</tbody></table></div>')+panel('自己ベスト更新履歴','<div class="v2-history-list">'+history.slice(0,8).map(x=>'<div><b>'+new Date(x.date).toLocaleString('ja-JP')+'</b><small>記録更新データを保存</small></div>').join('')+'</div>')+'</div>';
 }
-
 function grouped(records,key){
  const map=new Map();
  for(const r of records){const name=r.summary?.[key]||'不明';if(!map.has(name))map.set(name,[]);map.get(name).push(r);}
@@ -130,6 +154,7 @@ export function bindV2Screen(root,s,render){
   if(k==='report-from'||k==='report-to'){localStorage.setItem(k==='report-from'?'hbv-report-from':'hbv-report-to',e.target.value);render();}
   if(k==='compare-left'||k==='compare-right'){const dim=e.target.dataset.dimension;localStorage.setItem('hbv-'+dim+'-'+(k==='compare-left'?'left':'right'),e.target.value);render();}
   if(k==='profile-name'){localStorage.setItem('hbv-profile-name',e.target.value);render();}
+  if(k==='equip-title'){localStorage.setItem('hbv-equipped-title',e.target.value);render();}
   if(k==='profile-color'){localStorage.setItem('hbv-profile-color',e.target.value);render();}
   if(k==='profile-image'){const file=e.target.files?.[0];if(file){if(file.size>2*1024*1024){alert('画像は2MB以下にしてください');return;}const reader=new FileReader();reader.onload=()=>{localStorage.setItem('hbv-profile-bg',String(reader.result));render();};reader.readAsDataURL(file);}}
  };
