@@ -195,3 +195,10 @@ body.density-comfortable .list-stack{gap:12px}
  .v2-page{max-width:none!important}
  .card{break-inside:avoid;box-shadow:none!important}
 }
+/* Three-choice controls use compact segmented tabs. */
+.v2-choice-tabs{display:flex;align-items:stretch;gap:3px;padding:3px;border-radius:10px;background:var(--surface-2);min-width:0}
+.v2-choice-tabs button{flex:1;min-width:0;border:0;border-radius:7px;padding:8px 9px;background:transparent;color:var(--muted);font:inherit;font-size:12px;line-height:1.35;white-space:nowrap;cursor:pointer}
+.v2-choice-tabs button.active,.v2-choice-tabs button[aria-selected="true"]{background:var(--surface);color:var(--text);font-weight:800;box-shadow:var(--shadow)}
+.v2-tab-field{display:grid;gap:6px;min-width:0;font-size:11px;color:var(--muted)}
+.v2-achievement-filters{grid-template-columns:minmax(220px,1fr) minmax(180px,1fr) minmax(220px,1fr)}
+@media(max-width:700px){.v2-achievement-filters{grid-template-columns:1fr}.v2-report-controls{grid-template-columns:1fr 1fr}.v2-report-controls .v2-tab-field{grid-column:1/-1}}
