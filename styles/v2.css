@@ -104,7 +104,7 @@
 .v2-compare-table{border:1px solid var(--line);border-radius:10px;overflow:hidden;min-width:100%}
 .v2-compare-head,.v2-compare-table>div{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:10px;border-bottom:1px solid var(--line);text-align:center}
 .v2-compare-table>div:last-child{border-bottom:0}
-.v2-compare-table small{grid-column:1/-1;color:var(--muted);text-align:left}
+.v2-compare-table>div>small{grid-column:1;min-width:0;color:var(--muted);text-align:left}
 .v2-compare-head{background:var(--surface-2);font-size:12px}
 .v2-report-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .v2-report-chart-wrap{height:300px;position:relative;max-width:100%;min-width:0}
