@@ -3,10 +3,10 @@ import {put,allHashes,commitStaging,clearStaging} from './database.js';
 import {hashJSON} from '../import/duplicate-check.js';
 import {parseRecord} from '../import/json-parser.js';
 
-export async function restoreBackup(file,replace=false){
+export async function restoreBackup(file,replace=false,options={}){
  await ensureZipSupport();
  const batchId=`restore-${crypto.randomUUID()}`;
- const known=replace?new Set():await allHashes('records');
+ const selectedTypes=Array.isArray(options.types)&&options.types.length?new Set(options.types):null;const replaceAll=replace&&!selectedTypes;const replaceTypes=replace&&selectedTypes?[...selectedTypes]:null;const known=replaceAll?new Set():await allHashes('records');
  const seen=new Set();
  let added=0,duplicates=0;
  const reader=new zip.ZipReader(new zip.BlobReader(file));
