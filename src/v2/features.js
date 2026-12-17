@@ -89,11 +89,13 @@ function compareTable(left,right){
  return '<div class="v2-compare-table"><div class="v2-compare-head"><b>'+esc(left.name)+'</b><b>'+esc(right.name)+'</b></div>'+metrics.map(([label,key])=>'<div><small>'+label+'</small><span>'+((left[key]||0).toFixed?left[key].toFixed(key==='winRate'?0:1):left[key])+'</span><span>'+((right[key]||0).toFixed?right[key].toFixed(key==='winRate'?0:1):right[key])+'</span></div>').join('')+'</div>';
 }
 function dimensionAnalysis(s,dimension){
- const key=dimension==='weapon'?'weapon':'stage',title=dimension==='weapon'?'ブキ分析':'ステージ分析',rows=grouped(s.records.battle,key);
- const leftKey='hbv-'+dimension+'-left',rightKey='hbv-'+dimension+'-right',leftName=localStorage.getItem(leftKey)||rows[0]?.name||'',rightName=localStorage.getItem(rightKey)||rows[1]?.name||'',left=rows.find(x=>x.name===leftName),right=rows.find(x=>x.name===rightName);
- const options=rows.map(x=>'<option value="'+esc(x.name)+'">'+esc(x.name)+'</option>').join('');
+ const key=dimension==='weapon'?'weapon':'stage',title=dimension==='weapon'?'ブキ分析':'ステージ分析',rows=grouped(s.records.battle,key),selectedKey='hbv-'+dimension+'-selected';
+ let selected;try{selected=JSON.parse(localStorage.getItem(selectedKey)||'null')}catch{}if(!Array.isArray(selected))selected=rows.slice(0,Math.min(3,rows.length)).map(x=>x.name);
+ const options=rows.map(x=>'<option value="'+esc(x.name)+'" '+(selected.includes(x.name)?'selected':'')+'>'+esc(x.name)+'</option>').join('');
  const detail=rows.slice(0,20).map(x=>'<div class="v2-analysis-row"><div><b>'+esc(x.name)+'</b><small>'+fmt(x.count)+'試合 ・ WIN '+fmt(x.wins)+' / LOSE '+fmt(x.loss)+'</small></div><div class="v2-analysis-bar"><i style="width:'+x.winRate+'%"></i></div><strong>'+x.winRate+'%</strong></div>').join('')||'<p class="muted">記録がありません。</p>';
- return '<div class="v2-page"><div class="v2-page-head"><div><p class="eyebrow">BATTLE ANALYSIS</p><h1>'+title+'</h1><p class="muted">使用記録から成績を集計しています。</p></div></div>'+panel(title+'ランキング',detail)+'<section class="card v2-panel"><h2>'+title+'比較</h2><div class="v2-compare-select"><label>左側<select class="field" data-v2-change="compare-left" data-dimension="'+dimension+'">'+options+'</select></label><label>右側<select class="field" data-v2-change="compare-right" data-dimension="'+dimension+'">'+options+'</select></label></div>'+compareTable(left,right)+'</section></div>';
+ const compared=selected.map(name=>rows.find(x=>x.name===name)).filter(Boolean),metrics=[['試合数','count'],['勝率','winRate'],['平均キル','avgKills'],['平均デス','avgDeaths'],['平均SP','avgSpecials'],['平均塗り','avgPaint']],cols='repeat('+(compared.length+1)+',minmax(90px,1fr))';
+ const table=compared.length?'<div class="v2-compare-table" style="min-width:'+(compared.length*100+100)+'px"><div style="grid-template-columns:'+cols+'"><b>項目</b>'+compared.map(x=>'<b>'+esc(x.name)+'</b>').join('')+'</div>'+metrics.map(([label,k])=>'<div style="grid-template-columns:'+cols+'"><small>'+label+'</small>'+compared.map(x=>'<span>'+((x[k]||0).toFixed?x[k].toFixed(k==='winRate'?0:1):x[k])+'</span>').join('')+'</div>').join('')+'</div>':'<p class="muted">比較する対象を選択してください。</p>';
+ return '<div class="v2-page"><div class="v2-page-head"><div><p class="eyebrow">BATTLE ANALYSIS</p><h1>'+title+'</h1><p class="muted">使用記録から成績を集計しています。</p></div></div>'+panel(title+'ランキング',detail)+'<section class="card v2-panel"><h2>'+title+'比較</h2><label class="v2-compare-multi">比較する'+(dimension==='weapon'?'ブキ':'ステージ')+'（複数選択）<select class="field" multiple size="6" data-v2-change="compare-multi" data-dimension="'+dimension+'">'+options+'</select></label><div class="v2-compare-scroll">'+table+'</div></section></div>';
 }
 function salmonAnalysis(s){
  const rows=s.records.salmon,clear=rows.filter(r=>r.summary?.clear).length,waves=rows.flatMap(r=>r.summary?.waves||[]),waveClear=waves.filter(w=>Number(w.delivered)>=Number(w.quota)&&Number(w.quota)>0).length;
@@ -129,7 +131,7 @@ function exportProfile(s){
 export function renderV2Screen(screen,s){if(screen==='home')return home(s);if(screen==='calendar')return calendar(s);if(screen==='achievements')return achievements(s);if(screen==='reports')return reports(s);if(screen==='weapon-analysis')return dimensionAnalysis(s,'weapon');if(screen==='stage-analysis')return dimensionAnalysis(s,'stage');if(screen==='salmon-analysis')return salmonAnalysis(s);if(screen==='profile')return profile(s);return '<div class="v2-page"><h1>画面が見つかりません</h1></div>';}
 export function bindV2Screen(root,s,render){
  root.onclick=e=>{
-  const record=e.target.closest('[data-v2-record]');if(record){goDetail(record.dataset.v2Record);return;}
+  const record=e.target.closest('[data-v2-record]');if(record){const id=record.dataset.v2Record,found=s.records.battle.find(x=>x.id===id)||s.records.salmon.find(x=>x.id===id);if(found)s.tab=found.type==='salmon'?'salmon':'battle';goDetail(id);return;}
   const nav=e.target.closest('[data-v2-nav]');if(nav){s.screen=nav.dataset.v2Nav;render();return;}
   const button=e.target.closest('[data-v2-action]');if(!button)return;const a=button.dataset.v2Action,id=button.dataset.id;
   if(a==='home-edit'){localStorage.setItem('hbv-home-edit',String(localStorage.getItem('hbv-home-edit')!=='true'));render();return;}
@@ -162,7 +164,7 @@ export function bindV2Screen(root,s,render){
   if(k==='home-layout-select'){const saved=JSON.parse(localStorage.getItem('hbv-home-layouts-v2')||'[]'),item=saved.find(x=>x.id===e.target.value);if(item){localStorage.setItem('hbv-home-layout-v2',JSON.stringify(item.widgets));localStorage.setItem('hbv-home-active-layout',item.id);}else{localStorage.removeItem('hbv-home-active-layout');}render();}
   if(k==='report-type'){localStorage.setItem('hbv-report-type',e.target.value);render();}
   if(k==='report-from'||k==='report-to'){localStorage.setItem(k==='report-from'?'hbv-report-from':'hbv-report-to',e.target.value);render();}
-  if(k==='compare-left'||k==='compare-right'){const dim=e.target.dataset.dimension;localStorage.setItem('hbv-'+dim+'-'+(k==='compare-left'?'left':'right'),e.target.value);render();}
+  if(k==='compare-multi'){const dim=e.target.dataset.dimension;localStorage.setItem('hbv-'+dim+'-selected',JSON.stringify([...e.target.selectedOptions].map(x=>x.value)));render();}
   if(k==='profile-name'){localStorage.setItem('hbv-profile-name',e.target.value);render();}
   if(k==='equip-title'){localStorage.setItem('hbv-equipped-title',e.target.value);render();}
   if(k==='profile-color'){localStorage.setItem('hbv-profile-color',e.target.value);render();}
