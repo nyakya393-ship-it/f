@@ -140,16 +140,56 @@ function exportProfileJSON(s){
 }
 async function drawReportChart(s){
  const canvas=document.getElementById('v2-report-chart');if(!canvas)return;
- try{const vendor=await import('../core/vendor-loader.js');await vendor.loadVendorScript('vendor/chart.umd.min.js',()=>!!window.Chart);if(!canvas.isConnected)return;
- const old=window.__hbvReportChart;if(old)old.destroy();
- const type=localStorage.getItem('hbv-report-chart')||'bar',from=localStorage.getItem('hbv-report-from')||'',to=localStorage.getItem('hbv-report-to')||'',reportType=localStorage.getItem('hbv-report-type')||'all',accent=localStorage.getItem('hbv-report-color')||'#ee7042',ok=r=>(!from||dateOf(r)>=from)&&(!to||dateOf(r)<=to),b=reportType==='salmon'?[]:s.records.battle.filter(ok),co=reportType==='battle'?[]:s.records.salmon.filter(ok);
- let config;
- if(type==='pie'){const wins=b.filter(r=>r.summary?.result==='WIN').length,loss=b.filter(r=>r.summary?.result==='LOSE').length,other=b.length-wins-loss;config={type:'pie',data:{labels:['WIN','LOSE','その他'],datasets:[{data:[wins,loss,other]}]}};}
- else if(type==='radar'){const avg=(arr,key)=>arr.length?arr.reduce((n,r)=>n+(Number(r.summary?.[key])||0),0)/arr.length:0;config={type:'radar',data:{labels:['バトル勝率','バイト成功率','平均キル','平均金イクラ'],datasets:[{label:'全体指標',data:[rate(b.filter(r=>r.summary?.result==='WIN').length,b.filter(r=>['WIN','LOSE'].includes(r.summary?.result)).length),rate(co.filter(r=>r.summary?.clear).length,co.length),avg(b,'kills'),avg(co,'goldEggs')]}]}};}
- else if(type==='ranking'){const rank=grouped(b,'weapon').slice(0,10);config={type:'bar',data:{labels:rank.map(x=>x.name),datasets:[{label:'勝率（%）',data:rank.map(x=>x.winRate)}]},options:{indexAxis:'y'}};}
- else {const months=new Map();[...b.map(r=>({r,t:'battle'})),...co.map(r=>({r,t:'salmon'}))].forEach(({r,t})=>{const key=dateOf(r).slice(0,7);if(!key)return;if(!months.has(key))months.set(key,{battle:0,salmon:0,wins:0,loss:0,clears:0});const x=months.get(key);if(t==='battle'){x.battle++;if(r.summary?.result==='WIN')x.wins++;if(r.summary?.result==='LOSE')x.loss++;}else{x.salmon++;if(r.summary?.clear)x.clears++;}});const labels=[...months.keys()].sort();config=type==='line'?{type:'line',data:{labels,datasets:[{label:'勝率（%）',data:labels.map(k=>rate(months.get(k).wins,months.get(k).wins+months.get(k).loss)),tension:.25,borderColor:accent,backgroundColor:accent},{label:'成功率（%）',data:labels.map(k=>rate(months.get(k).clears,months.get(k).salmon)),tension:.25,borderColor:'#4b9dbe',backgroundColor:'#4b9dbe'}]}}:{type:'bar',data:{labels,datasets:[{label:'バトル数',data:labels.map(k=>months.get(k).battle),backgroundColor:accent},{label:'バイト数',data:labels.map(k=>months.get(k).salmon),backgroundColor:'#4b9dbe'}]}};}
- config.options={responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:config.type==='pie'||config.type==='radar'?undefined:{y:{beginAtZero:true}},...config.options};
- window.__hbvReportChart=new window.Chart(canvas,config);
+ try{
+  const vendor=await import('../core/vendor-loader.js');
+  await vendor.loadVendorScript('vendor/chart.umd.min.js',()=>!!window.Chart);
+  if(!canvas.isConnected)return;
+  const old=window.__hbvReportChart;if(old)old.destroy();
+  const chartType=localStorage.getItem('hbv-report-chart')||'bar',from=localStorage.getItem('hbv-report-from')||'',to=localStorage.getItem('hbv-report-to')||'',reportType=localStorage.getItem('hbv-report-type')||'all',accent=localStorage.getItem('hbv-report-color')||'#ee7042',theme=localStorage.getItem('hbv-report-theme')||'light';
+  const ok=r=>(!from||dateOf(r)>=from)&&(!to||dateOf(r)<=to),b=reportType==='salmon'?[]:s.records.battle.filter(ok),co=reportType==='battle'?[]:s.records.salmon.filter(ok);
+  const wins=b.filter(r=>r.summary?.result==='WIN').length,loss=b.filter(r=>r.summary?.result==='LOSE').length,clears=co.filter(r=>r.summary?.clear).length;
+  const avg=(arr,key)=>arr.length?arr.reduce((n,r)=>n+(Number(r.summary?.[key])||0),0)/arr.length:0;
+  const palette=[accent,'#4b9dbe','#8d79bd','#d99a42];
+  let config;
+  if(chartType==='pie'){
+   const labels=reportType==='salmon'?['成功','失敗']:reportType==='battle'?['WIN','LOSE','その他']:['バトル WIN','バトル LOSE','バイト成功','バイト失敗'];
+   const values=reportType==='salmon'?[clears,co.length-clears]:reportType==='battle'?[wins,loss,Math.max(0,b.length-wins-loss)]:[wins,loss,clears,Math.max(0,co.length-clears)];
+   config={type:'pie',data:{labels,datasets:[{data:values,backgroundColor:palette}]},options:{plugins:{legend:{position:'bottom'}}}};
+  }else if(chartType==='radar'){
+   const labels=reportType==='battle'?['平均キル','平均デス','平均SP','平均塗り']:reportType==='salmon'?['平均金イクラ','平均赤イクラ','平均救助','平均デス']:['勝率','成功率','平均キル','平均金イクラ'];
+   const values=reportType==='battle'?[avg(b,'kills'),avg(b,'deaths'),avg(b,'specials'),avg(b,'paint')]:reportType==='salmon'?[avg(co,'goldEggs'),avg(co,'powerEggs'),avg(co,'rescues'),avg(co,'deaths')]:[rate(wins,wins+loss),rate(clears,co.length),avg(b,'kills'),avg(co,'goldEggs')];
+   config={type:'radar',data:{labels,datasets:[{label:'平均・割合',data:values,borderColor:accent,backgroundColor:accent+'33',pointBackgroundColor:accent}]},options:{scales:{r:{beginAtZero:true}}}};
+  }else if(chartType==='ranking'){
+   if(reportType==='salmon'){
+    const groups=new Map();co.forEach(r=>{const name=r.summary?.stage||'不明';if(!groups.has(name))groups.set(name,{count:0,clear:0});const x=groups.get(name);x.count++;if(r.summary?.clear)x.clear++;});
+    const rank=[...groups.entries()].map(([name,x])=>({name,count:x.count,success:rate(x.clear,x.count)})).sort((x,y)=>y.success-x.success||y.count-x.count).slice(0,10);
+    config={type:'bar',data:{labels:rank.map(x=>x.name),datasets:[{label:'成功率（%）',data:rank.map(x=>x.success),backgroundColor:accent}]},options:{indexAxis:'y',scales:{x:{beginAtZero:true,max:100}}}};
+   }else{
+    const rank=grouped(b,'weapon').slice(0,10);
+    config={type:'bar',data:{labels:rank.map(x=>x.name),datasets:[{label:'勝率（%）',data:rank.map(x=>x.winRate),backgroundColor:accent}]},options:{indexAxis:'y',scales:{x:{beginAtZero:true,max:100}}}};
+   }
+  }else{
+   const months=new Map();
+   [...b.map(r=>({r,t:'battle'})),...co.map(r=>({r,t:'salmon'}))].forEach(({r,t})=>{
+    const key=dateOf(r).slice(0,7);if(!key)return;
+    if(!months.has(key))months.set(key,{battle:0,salmon:0,wins:0,loss:0,clears:0});
+    const x=months.get(key);if(t==='battle'){x.battle++;if(r.summary?.result==='WIN')x.wins++;if(r.summary?.result==='LOSE')x.loss++;}else{x.salmon++;if(r.summary?.clear)x.clears++;}
+   });
+   const labels=[...months.keys()].sort();
+   if(chartType==='line'){
+    const datasets=[];
+    if(reportType!=='salmon')datasets.push({label:'勝率（%）',data:labels.map(k=>rate(months.get(k).wins,months.get(k).wins+months.get(k).loss)),tension:.25,borderColor:accent,backgroundColor:accent});
+    if(reportType!=='battle')datasets.push({label:'成功率（%）',data:labels.map(k=>rate(months.get(k).clears,months.get(k).salmon)),tension:.25,borderColor:palette[1],backgroundColor:palette[1]});
+    config={type:'line',data:{labels,datasets},options:{scales:{y:{beginAtZero:true,max:100}}}};
+   }else{
+    const datasets=[];
+    if(reportType!=='salmon')datasets.push({label:'バトル数',data:labels.map(k=>months.get(k).battle),backgroundColor:accent});
+    if(reportType!=='battle')datasets.push({label:'バイト数',data:labels.map(k=>months.get(k).salmon),backgroundColor:palette[1]});
+    config={type:'bar',data:{labels,datasets}};
+   }
+  }
+  config.options={responsive:true,maintainAspectRatio:false,color:theme==='dark'?'#e6eaf0':'#65707d',plugins:{legend:{position:'bottom',labels:{color:theme==='dark'?'#e6eaf0':'#65707d'}}},...config.options};
+  window.__hbvReportChart=new window.Chart(canvas,config);
  }catch(error){console.warn('レポートグラフを表示できません',error);}
 }
 function exportReportPNG(s){
