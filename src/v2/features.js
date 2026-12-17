@@ -96,11 +96,11 @@ function compareTable(left,right){
 }
 function compareManyTable(rows,selected){
  const compared=selected.map(name=>rows.find(x=>x.name===name)).filter(Boolean),metrics=[['試合数','count'],['勝率','winRate'],['平均キル','avgKills'],['平均デス','avgDeaths'],['平均SP','avgSpecials'],['平均塗り','avgPaint']],cols='repeat('+(compared.length+1)+',minmax(90px,1fr))';
- return compared.length?'<div class="v2-compare-table" style="min-width:'+(compared.length*100+100)+'px"><div style="grid-template-columns:'+cols+'"><b>項目</b>'+compared.map(x=>'<b>'+esc(x.name)+'</b>').join('')+'</div>'+metrics.map(([label,k])=>'<div style="grid-template-columns:'+cols+'"><small>'+label+'</small>'+compared.map(x=>'<span>'+((x[k]||0).toFixed?x[k].toFixed(k==='winRate'?0:1):x[k])+'</span>').join('')+'</div>').join('')+'</div>':'<p class="muted">比較する対象を選択してください。</p>';
+ return compared.length>=2?'<div class="v2-compare-table" style="min-width:'+(compared.length*100+100)+'px"><div style="grid-template-columns:'+cols+'"><b>項目</b>'+compared.map(x=>'<b>'+esc(x.name)+'</b>').join('')+'</div>'+metrics.map(([label,k])=>'<div style="grid-template-columns:'+cols+'"><small>'+label+'</small>'+compared.map(x=>'<span>'+((x[k]||0).toFixed?x[k].toFixed(k==='winRate'?0:1):x[k])+'</span>').join('')+'</div>').join('')+'</div>':'<p class="muted">比較する対象を2つ以上選択してください。</p>';
 }
 function dimensionAnalysis(s,dimension){
  const key=dimension==='weapon'?'weapon':'stage',title=dimension==='weapon'?'ブキ分析':'ステージ分析',rows=grouped(s.records.battle,key),selectedKey='hbv-'+dimension+'-selected';
- let selected;try{selected=JSON.parse(localStorage.getItem(selectedKey)||'null')}catch{}if(!Array.isArray(selected))selected=rows.slice(0,Math.min(3,rows.length)).map(x=>x.name);
+ let selected;try{selected=JSON.parse(localStorage.getItem(selectedKey)||'null')}catch{}if(!Array.isArray(selected))selected=rows.slice(0,Math.min(3,rows.length)).map(x=>x.name);selected=selected.filter(name=>rows.some(x=>x.name===name));
  const options=rows.map(x=>'<label class="v2-compare-option"><input type="checkbox" value="'+esc(x.name)+'" data-v2-change="compare-multi" data-dimension="'+dimension+'" '+(selected.includes(x.name)?'checked':'')+'><span>'+esc(x.name)+'</span></label>').join('');
  const detail=rows.slice(0,20).map(x=>'<div class="v2-analysis-row"><div><b>'+esc(x.name)+'</b><small>'+fmt(x.count)+'試合 ・ WIN '+fmt(x.wins)+' / LOSE '+fmt(x.loss)+'</small></div><div class="v2-analysis-bar"><i style="width:'+x.winRate+'%"></i></div><strong>'+x.winRate+'%</strong></div>').join('')||'<p class="muted">記録がありません。</p>';
  const table=compareManyTable(rows,selected);
