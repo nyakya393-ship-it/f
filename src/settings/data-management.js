@@ -14,5 +14,5 @@ export async function deletePeriod(type,from,to){
   const result=await moveRecordsToTrashByPeriod(type,from,to,p=>report(p));
   if(result.blocked){toast('ゴミ箱の容量上限に達するため削除できません');return;}
   toast(result.moved+'件をゴミ箱へ移動しました');window.dispatchEvent(new Event('records-updated'));window.dispatchEvent(new Event('render-app'));
- }catch(error){toast('期間指定の削除に失敗しました：'+(error.message||'不明なエラー'));}
+ }catch(error){report({stage:'エラー',done:0,total:0,percent:0},false);toast('期間指定の削除に失敗しました：'+(error.message||'不明なエラー'));}
 }
