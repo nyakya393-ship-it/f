@@ -202,3 +202,117 @@ body.density-comfortable .list-stack{gap:12px}
 .v2-tab-field{display:grid;gap:6px;min-width:0;font-size:11px;color:var(--muted)}
 .v2-achievement-filters{grid-template-columns:minmax(220px,1fr) minmax(180px,1fr) minmax(220px,1fr)}
 @media(max-width:700px){.v2-achievement-filters{grid-template-columns:1fr}.v2-report-controls{grid-template-columns:1fr 1fr}.v2-report-controls .v2-tab-field{grid-column:1/-1}}
+
+/* 2.0 usability pass: clearer hierarchy, touch targets and responsive controls */
+.v2-page{gap:18px}
+.v2-page-head{align-items:center}
+.v2-page-head h1{letter-spacing:-.025em}
+.v2-panel{padding:20px}
+.v2-panel h2,.v2-widget h2{margin-bottom:14px}
+.v2-page :is(button,select,input){accent-color:var(--accent)}
+.v2-page button,.v2-page select,.v2-page input{font-family:inherit}
+.v2-page button:focus-visible,.v2-page select:focus-visible,.v2-page input:focus-visible,.v2-details>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.v2-widget{border:1px solid var(--line);border-radius:14px}
+.v2-widget-head{align-items:flex-start}
+.v2-widget-tools{flex-wrap:wrap;justify-content:flex-end}
+.v2-widget-tools button{min-height:34px}
+.v2-recent{padding:12px 4px;gap:5px 12px}
+.v2-recent span{font-size:13px}
+.v2-recent b{font-size:12px}
+.v2-recent small{font-size:11px}
+.v2-edit-box{border-style:dashed}
+.v2-layout-manager{display:grid;gap:10px}
+.v2-toggle-list .button{min-height:38px}
+.v2-calendar-head{flex-wrap:wrap}
+.v2-calendar-head .field{min-width:110px}
+.v2-weekdays span{font-weight:700}
+.v2-day{min-height:68px;cursor:pointer;transition:border-color .15s,background .15s}
+.v2-day:hover{border-color:var(--accent)}
+.v2-day.selected{border-color:var(--accent);background:var(--accent-soft);outline:0}
+.v2-day span:first-child{font-weight:800}
+.v2-day small{font-size:11px}
+.v2-legend{font-size:11px}
+.v2-achievement-filters{align-items:end}
+.v2-achievement-filters>.v2-tab-field{min-width:0}
+.v2-achievement{display:flex;flex-direction:column;gap:5px}
+.v2-achievement-top{align-items:flex-start}
+.v2-achievement-top b{line-height:1.45}
+.v2-tier{white-space:nowrap}
+.v2-achievement-value{margin:7px 0 3px;font-size:25px}
+.v2-meter{height:8px}
+.v2-reward{line-height:1.55}
+.v2-one-time{min-height:100px;align-content:start}
+.v2-stat-grid>.card{min-height:92px;display:flex;flex-direction:column;justify-content:center}
+.v2-stat-grid b{line-height:1.2}
+.v2-analysis-row{grid-template-columns:minmax(0,1.1fr) minmax(100px,1fr) 52px;padding:13px 0}
+.v2-analysis-row b{font-size:13px}
+.v2-compare-multi{gap:9px}
+.v2-compare-label{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;color:var(--text);font-size:13px;font-weight:700}
+.v2-compare-label small{color:var(--muted);font-size:11px;font-weight:400}
+.v2-compare-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px;max-height:230px;overflow:auto;padding:9px;border:1px solid var(--line);border-radius:11px;background:var(--surface-2)}
+.v2-compare-option{display:flex;align-items:center;gap:9px;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);font-size:12px;cursor:pointer}
+.v2-compare-option input{flex:none;width:16px;height:16px;margin:0}
+.v2-compare-option span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v2-selection-count{margin:0;color:var(--muted);font-size:11px;text-align:right}
+.v2-compare-scroll{border-radius:10px}
+.v2-compare-table{width:max-content;min-width:100%}
+.v2-compare-table>div{min-height:44px;align-items:center}
+.v2-compare-table>div:first-child{position:sticky;top:0;background:var(--surface-2);z-index:1}
+.v2-report-controls{gap:13px 14px}
+.v2-report-controls label{font-size:12px;font-weight:650;color:var(--text)}
+.v2-report-controls .field,.v2-export-size .field{min-height:42px}
+.v2-report-controls .v2-tab-field{grid-column:1/-1}
+.v2-toolbar{align-items:end;gap:9px}
+.v2-toolbar .button{min-height:42px}
+.v2-export-size{font-size:12px}
+.v2-report-chart-wrap{height:320px;padding:8px 0}
+.v2-details{border:1px solid var(--line)}
+.v2-details>summary{min-height:54px}
+.v2-details>label{font-size:12px}
+.v2-profile-card{display:flex;flex-direction:column;justify-content:center;gap:5px}
+.v2-profile-card h2{overflow-wrap:anywhere}
+.v2-profile-options label{min-height:38px;padding:7px 9px;border-radius:8px;background:var(--surface-2)}
+.v2-profile-options input,.v2-calendar-settings input{width:17px;height:17px;flex:none}
+.v2-history-list>div{font-size:12px}
+.v2-choice-tabs{gap:4px}
+.v2-choice-tabs button{min-height:38px;padding:9px 12px;font-weight:600}
+.v2-choice-tabs button.active,.v2-choice-tabs button[aria-selected="true"]{color:var(--accent);box-shadow:0 1px 4px #00000012}
+@media(max-width:760px){
+ .v2-page{gap:14px}
+ .v2-panel{padding:16px}
+ .v2-widget-head{flex-wrap:wrap}
+ .v2-widget-tools{justify-content:flex-start;width:100%}
+ .v2-calendar-head{justify-content:space-between}
+ .v2-calendar-head .field{margin-left:0;flex:1}
+ .v2-day{min-height:56px}
+ .v2-stat-grid>.card{min-height:84px;padding:12px}
+ .v2-analysis-row{grid-template-columns:minmax(0,1fr) 80px 42px;gap:8px}
+ .v2-report-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .v2-report-controls .v2-tab-field{grid-column:1/-1}
+ .v2-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+ .v2-toolbar .v2-export-size{grid-column:1/-1}
+ .v2-toolbar .button{width:100%;justify-content:center}
+ .v2-report-chart-wrap{height:270px}
+}
+@media(max-width:420px){
+ .v2-page-head h1{font-size:22px}
+ .v2-calendar{padding:9px}
+ .v2-weekdays,.v2-calendar-grid{gap:3px}
+ .v2-day{min-height:48px;border-radius:8px;padding:5px 1px}
+ .v2-day-icon{font-size:14px}
+ .v2-day small{font-size:9px}
+ .v2-stat-grid{gap:7px}
+ .v2-stat-grid>.card{min-height:76px;padding:10px}
+ .v2-stat-grid b{font-size:20px}
+ .v2-compare-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:7px}
+ .v2-compare-option{padding:8px 7px;font-size:11px}
+ .v2-report-controls{gap:10px}
+ .v2-toolbar{grid-template-columns:1fr}
+ .v2-profile-card{padding:20px}
+ .v2-profile-stats{gap:13px}
+ .v2-profile-stats b{font-size:22px}
+ .v2-choice-tabs button{padding:8px 5px;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+ .v2-day{transition:none}
+}
