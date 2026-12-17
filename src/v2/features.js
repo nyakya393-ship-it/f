@@ -288,10 +288,11 @@ export function bindV2Screen(root,s,render){
   if(k==='auto-report-type'){localStorage.setItem('hbv-auto-report-type',e.target.value);}
   if(k==='auto-report-monthly'||k==='auto-report-yearly'||k==='auto-report-notify'){localStorage.setItem('hbv-'+k,e.target.checked?'true':'false');}
   if(k==='compare-multi'){
-   const dim=e.target.dataset.dimension,selected=[...e.target.selectedOptions].map(x=>x.value);
+   const dim=e.target.dataset.dimension,selected=[...root.querySelectorAll('input[data-v2-change="compare-multi"][data-dimension="'+dim+'"]:checked')].map(x=>x.value);
    localStorage.setItem('hbv-'+dim+'-selected',JSON.stringify(selected));
-   const rows=grouped(s.records.battle,dim==='weapon'?'weapon':'stage'),comparison=root.querySelector('.v2-compare-scroll');
+   const rows=grouped(s.records.battle,dim==='weapon'?'weapon':'stage'),comparison=root.querySelector('.v2-compare-scroll'),count=root.querySelector('.v2-selection-count');
    if(comparison)comparison.innerHTML=compareManyTable(rows,selected);
+   if(count)count.textContent=selected.length+'件選択中';
   }
   if(k==='profile-name'){localStorage.setItem('hbv-profile-name',e.target.value);render();}
   if(k==='equip-title'){localStorage.setItem('hbv-equipped-title',e.target.value);render();}
