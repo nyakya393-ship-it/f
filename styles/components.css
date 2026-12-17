@@ -161,3 +161,7 @@
 .v3-notice-row time{white-space:nowrap}
 .v3-center-toolbar .button[aria-current="page"]{border-color:var(--accent);color:var(--accent)}
 @media(max-width:420px){.v3-dialog{width:calc(100vw - 18px);max-height:calc(100dvh - 18px);padding:13px}.v3-notice-row{gap:7px}.v3-notice-row time{font-size:9px}}
+
+
+/* Favorite record controls */
+.favorite-toggle{color:var(--muted);flex:none}.favorite-toggle.active{color:#e6a817}.favorite-toggle.active .material-symbols-rounded{font-variation-settings:'FILL' 1}.favorite-filter-option{display:flex;align-items:center;gap:8px;margin-top:12px;padding:9px 10px;border-radius:9px;background:var(--surface-2);font-size:12px;font-weight:700;cursor:pointer}.favorite-filter-option input{accent-color:var(--accent)}

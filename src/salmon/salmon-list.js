@@ -1,8 +1,10 @@
 import {normalizeText} from '../import/json-parser.js';
+import {isFavorite} from '../database/favorites.js';
 const searchCache=new WeakMap();
 function searchable(r){let value=searchCache.get(r);if(value!==undefined)return value;const s=r.summary||{};value=normalizeText([r.searchText,s.stage,s.grade,s.bossName,r.playedAt].join(' '));searchCache.set(r,value);return value;}
 export function filterSalmon(records,f){
  let list=records;
+ if(f.favoriteOnly)list=list.filter(r=>isFavorite('salmon',r.id));
  if(f.from)list=list.filter(r=>r.playedAt&&r.playedAt.slice(0,10)>=f.from);
  if(f.to)list=list.filter(r=>r.playedAt&&r.playedAt.slice(0,10)<=f.to);
  if(f.kind?.length)list=list.filter(r=>f.kind.includes(r.summary?.kind));

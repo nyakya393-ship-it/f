@@ -1,10 +1,12 @@
 import {normalizeText} from '../import/json-parser.js';
+import {isFavorite} from '../database/favorites.js';
 const searchCache=new WeakMap();
 const color=c=>c?`rgba(${Math.round((c.r||0)*255)},${Math.round((c.g||0)*255)},${Math.round((c.b||0)*255)},${c.a??1})`:'#aab0ba';
 function modeAccent(mode){const value=String(mode||'').toUpperCase();if(/EVENT|イベント|LEAGUE|リーグ/.test(value))return '#EF5350';if(/PRIVATE|プライベート/.test(value))return '#9C6ADE';if(/FEST|フェス|TRICOLOR|トリカラ/.test(value))return '#FFCC99';if(/X_MATCH|Xマッチ/.test(value))return '#009688';if(/BANKARA|バンカラ/.test(value))return '#FF9800';if(/REGULAR|レギュラー|TURF_WAR|ナワバリ/.test(value))return '#9CCC3B';return '#8b95a5';}
 function searchable(r){let value=searchCache.get(r);if(value!==undefined)return value;const s=r.summary||{};value=normalizeText([r.searchText,s.stage,s.mode,s.rule,s.weapon,s.playerName,r.playedAt].join(' '));searchCache.set(r,value);return value;}
 export function filterBattles(records,filter){
  let list=records;
+ if(filter.favoriteOnly)list=list.filter(r=>isFavorite('battle',r.id));
  if(filter.from)list=list.filter(r=>r.playedAt&&r.playedAt.slice(0,10)>=filter.from);
  if(filter.to)list=list.filter(r=>r.playedAt&&r.playedAt.slice(0,10)<=filter.to);
  for(const [key,field] of [['mode','mode'],['rule','rule'],['stage','stage'],['weapon','weapon'],['result','result']])if(filter[key]?.length)list=list.filter(r=>filter[key].some(v=>key==='mode'&&v==='イベントマッチ'?/^イベントマッチ(?:・|（|\(|$)/.test(String(r.summary?.mode||'')):String(r.summary?.[field]||'')===v||field==='weapon'&&searchable(r).includes(normalizeText(v))));
