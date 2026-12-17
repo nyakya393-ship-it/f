@@ -241,10 +241,11 @@ export async function evaluateScheduledReports(s){
 }
 export function renderV2Screen(screen,s){if(screen==='calendar')return calendar(s);if(screen==='reports')return reports(s);return '<div class="v2-page"><h1>画面が見つかりません</h1></div>';}
 export function bindV2Screen(root,s,render){
+ const renderKeepingReportDetails=()=>{if(s.screen!=='reports'){render();return;}const states=[...root.querySelectorAll('.v2-details')].map(el=>({summary:el.querySelector('summary')?.textContent?.trim()||'',open:el.open}));render();for(const el of root.querySelectorAll('.v2-details')){const summary=el.querySelector('summary')?.textContent?.trim()||'',saved=states.find(x=>x.summary===summary);if(saved)el.open=saved.open;}};
  root.onclick=e=>{
   const record=e.target.closest('[data-v2-record]');if(record){const id=record.dataset.v2Record,found=s.records.battle.find(x=>x.id===id)||s.records.salmon.find(x=>x.id===id);if(found)s.tab=found.type==='salmon'?'salmon':'battle';goDetail(id);return;}
   const nav=e.target.closest('[data-v2-nav]');if(nav){s.screen=nav.dataset.v2Nav;render();return;}
-  const tab=e.target.closest('[data-v2-tab]');if(tab){const key=tab.dataset.v2Tab,value=tab.dataset.value;localStorage.setItem('hbv-'+key,value);render();return;}
+  const tab=e.target.closest('[data-v2-tab]');if(tab){const key=tab.dataset.v2Tab,value=tab.dataset.value;localStorage.setItem('hbv-'+key,value);if(key==='auto-report-type')renderKeepingReportDetails();else render();return;}
   const button=e.target.closest('[data-v2-action]');if(!button)return;const a=button.dataset.v2Action,id=button.dataset.id;
   if(a==='home-edit'){localStorage.setItem('hbv-home-edit',String(localStorage.getItem('hbv-home-edit')!=='true'));render();return;}
   if(a.startsWith('home-layout-')){
@@ -278,14 +279,14 @@ export function bindV2Screen(root,s,render){
   if(k==='calendar-icons'||k==='calendar-counts'){localStorage.setItem('hbv-'+k,e.target.checked?'true':'false');render();}
   if(k==='home-size'){let sizes={};try{sizes=JSON.parse(localStorage.getItem('hbv-home-sizes-v2')||'{}')}catch{}sizes[e.target.dataset.id]=e.target.value;localStorage.setItem('hbv-home-sizes-v2',JSON.stringify(sizes));render();}
   if(k==='home-layout-select'){const saved=JSON.parse(localStorage.getItem('hbv-home-layouts-v2')||'[]'),item=saved.find(x=>x.id===e.target.value);if(item){localStorage.setItem('hbv-home-layout-v2',JSON.stringify(item.widgets));localStorage.setItem('hbv-home-active-layout',item.id);}else{localStorage.removeItem('hbv-home-active-layout');}render();}
-  if(k==='report-type'){localStorage.setItem('hbv-report-type',e.target.value);render();}
+  if(k==='report-type'){localStorage.setItem('hbv-report-type',e.target.value);renderKeepingReportDetails();}
   if(k==='salmon-analysis-dimension'){localStorage.setItem('hbv-salmon-analysis-dimension',e.target.value);render();}
-  if(k==='report-from'||k==='report-to'){localStorage.setItem(k==='report-from'?'hbv-report-from':'hbv-report-to',e.target.value);localStorage.setItem('hbv-report-period','custom');render();}
-  if(k==='report-period'){const v=e.target.value,now=new Date(),d=(y,m,day)=>new Date(y,m,day),fmtDate=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');localStorage.setItem('hbv-report-period',v);if(v==='all'){localStorage.removeItem('hbv-report-from');localStorage.removeItem('hbv-report-to');}else if(v!=='custom'){let start,end;if(v==='this-month'){start=d(now.getFullYear(),now.getMonth(),1);end=now;}if(v==='previous-month'){start=d(now.getFullYear(),now.getMonth()-1,1);end=d(now.getFullYear(),now.getMonth(),0);}if(v==='this-year'){start=d(now.getFullYear(),0,1);end=now;}if(v==='previous-year'){start=d(now.getFullYear()-1,0,1);end=d(now.getFullYear()-1,11,31);}if(v==='this-week'||v==='previous-week'){const day=(now.getDay()+6)%7;start=d(now.getFullYear(),now.getMonth(),now.getDate()-day-(v==='previous-week'?7:0));end=v==='this-week'?now:d(start.getFullYear(),start.getMonth(),start.getDate()+6);}localStorage.setItem('hbv-report-from',fmtDate(start));localStorage.setItem('hbv-report-to',fmtDate(end));}render();}
-  if(k==='report-compare'){localStorage.setItem('hbv-report-compare',e.target.value);render();}
+  if(k==='report-from'||k==='report-to'){localStorage.setItem(k==='report-from'?'hbv-report-from':'hbv-report-to',e.target.value);localStorage.setItem('hbv-report-period','custom');renderKeepingReportDetails();}
+  if(k==='report-period'){const v=e.target.value,now=new Date(),d=(y,m,day)=>new Date(y,m,day),fmtDate=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');localStorage.setItem('hbv-report-period',v);if(v==='all'){localStorage.removeItem('hbv-report-from');localStorage.removeItem('hbv-report-to');}else if(v!=='custom'){let start,end;if(v==='this-month'){start=d(now.getFullYear(),now.getMonth(),1);end=now;}if(v==='previous-month'){start=d(now.getFullYear(),now.getMonth()-1,1);end=d(now.getFullYear(),now.getMonth(),0);}if(v==='this-year'){start=d(now.getFullYear(),0,1);end=now;}if(v==='previous-year'){start=d(now.getFullYear()-1,0,1);end=d(now.getFullYear()-1,11,31);}if(v==='this-week'||v==='previous-week'){const day=(now.getDay()+6)%7;start=d(now.getFullYear(),now.getMonth(),now.getDate()-day-(v==='previous-week'?7:0));end=v==='this-week'?now:d(start.getFullYear(),start.getMonth(),start.getDate()+6);}localStorage.setItem('hbv-report-from',fmtDate(start));localStorage.setItem('hbv-report-to',fmtDate(end));}renderKeepingReportDetails();}
+  if(k==='report-compare'){localStorage.setItem('hbv-report-compare',e.target.value);renderKeepingReportDetails();}
   if(k==='report-size'){localStorage.setItem('hbv-report-size',e.target.value);}
-  if(k==='report-chart'){localStorage.setItem('hbv-report-chart',e.target.value);render();}
-  if(k==='report-show-battle'||k==='report-show-salmon'||k==='report-show-win'||k==='report-show-success'){localStorage.setItem('hbv-'+k,e.target.checked?'true':'false');render();}
+  if(k==='report-chart'){localStorage.setItem('hbv-report-chart',e.target.value);renderKeepingReportDetails();}
+  if(k==='report-show-battle'||k==='report-show-salmon'||k==='report-show-win'||k==='report-show-success'){localStorage.setItem('hbv-'+k,e.target.checked?'true':'false');renderKeepingReportDetails();}
   if(k==='auto-report-type'){localStorage.setItem('hbv-auto-report-type',e.target.value);}
   if(k==='auto-report-monthly'||k==='auto-report-yearly'||k==='auto-report-notify'){localStorage.setItem('hbv-'+k,e.target.checked?'true':'false');}
   if(k==='compare-multi'){
