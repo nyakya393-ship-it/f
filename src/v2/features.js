@@ -126,7 +126,7 @@ function exportProfile(s){
  const bg=localStorage.getItem('hbv-profile-bg');if(bg){const image=new Image();image.onload=()=>{ctx.drawImage(image,0,0,1200,630);ctx.fillStyle='#0007';ctx.fillRect(0,0,1200,630);paint(false);};image.onerror=()=>paint(true);image.src=bg;}else paint();
 }
 
-export function renderV2Screen(screen,s){if(screen==='home')return home(s);if(screen==='calendar')return calendar(s);if(screen==='achievements')return achievements(s);return '<div class="v2-page"><h1>準備中</h1><p class="muted">この画面は次の実装工程で追加します。</p></div>';}
+export function renderV2Screen(screen,s){if(screen==='home')return home(s);if(screen==='calendar')return calendar(s);if(screen==='achievements')return achievements(s);if(screen==='reports')return reports(s);if(screen==='weapon-analysis')return dimensionAnalysis(s,'weapon');if(screen==='stage-analysis')return dimensionAnalysis(s,'stage');if(screen==='salmon-analysis')return salmonAnalysis(s);if(screen==='profile')return profile(s);return '<div class="v2-page"><h1>画面が見つかりません</h1></div>';}
 export function bindV2Screen(root,s,render){
  root.onclick=e=>{
   const record=e.target.closest('[data-v2-record]');if(record){goDetail(record.dataset.v2Record);return;}
