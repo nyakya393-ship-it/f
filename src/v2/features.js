@@ -239,7 +239,7 @@ export async function evaluateScheduledReports(s){
  if(generated.length&&notify)window.dispatchEvent(new CustomEvent('v2-report-generated',{detail:generated}));
  return generated;
 }
-export function renderV2Screen(screen,s){if(screen==='calendar')return calendar(s);if(screen==='achievements')return achievements(s);if(screen==='reports')return reports(s);if(screen==='weapon-analysis')return dimensionAnalysis(s,'weapon');if(screen==='stage-analysis')return dimensionAnalysis(s,'stage');if(screen==='salmon-analysis')return salmonAnalysis(s);if(screen==='profile')return profile(s);return '<div class="v2-page"><h1>画面が見つかりません</h1></div>';}
+export function renderV2Screen(screen,s){if(screen==='calendar')return calendar(s);if(screen==='achievements')return achievements(s);if(screen==='reports')return reports(s);if(screen==='profile')return profile(s);return '<div class="v2-page"><h1>画面が見つかりません</h1></div>';}
 export function bindV2Screen(root,s,render){
  root.onclick=e=>{
   const record=e.target.closest('[data-v2-record]');if(record){const id=record.dataset.v2Record,found=s.records.battle.find(x=>x.id===id)||s.records.salmon.find(x=>x.id===id);if(found)s.tab=found.type==='salmon'?'salmon':'battle';goDetail(id);return;}
