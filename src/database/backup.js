@@ -3,9 +3,9 @@ import {loadRecords,loadRecord} from './storage.js';
 import {hashJSON} from '../import/duplicate-check.js';
 import {parseRecord} from '../import/json-parser.js';
 
-export async function createBackup(){
+export async function createBackup(options={}){
  await ensureZipSupport();
- const refs=await loadRecords();
+ const refs=await loadRecords(options.type||null);
  const ids=new Set();
  const hashes=new Set();
  const records=[];
@@ -28,7 +28,7 @@ export async function createBackup(){
    await writer.add(`${folder}/${hash}.json`,new zip.TextReader(record.raw));
   }
   if(records.length!==refs.length)throw new Error('バックアップ対象の件数が一致しません');
-  const manifest={app:'Horagai Bay Viewer',version:1,createdAt:new Date().toISOString(),count:records.length,records};
+  const manifest={app:'Horagai Bay Viewer',version:1,createdAt:new Date().toISOString(),scope:options.type||'all',count:records.length,records};
   await writer.add('manifest.json',new zip.TextReader(JSON.stringify(manifest,null,2)));
   return await writer.close();
  }catch(error){
